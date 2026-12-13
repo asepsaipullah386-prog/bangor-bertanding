@@ -75,7 +75,7 @@ function startTicket(game){TIX[game]=null;ensureSession().then(s=>{if(!s)return;
 function takeTicket(game){const t=TIX[game]||null;TIX[game]=null;return t;}
 let lastPush=0;
 function sync(event){const s=session();if(!s)return event?ensureSession().then(x=>x?sync(event):null):Promise.resolve(null);let nm='';try{nm=localStorage.getItem('bb_name')||'';}catch(e){}
-  const p=load();const body={profile:{name:nm,char:getChar(),level:levelOf(p.total||0).level,coins:p.coins|0,best:p.best||{}},event,save:cloudData()};lastPush=Date.now();
+  const p=load();let nc=0;try{nc=+localStorage.getItem('bb_namechg')||0;}catch(e){}const body={profile:{name:nm,nameChg:nc,char:getChar(),level:levelOf(p.total||0).level,coins:p.coins|0,best:p.best||{}},event,save:cloudData()};lastPush=Date.now();
   try{return fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s},body:JSON.stringify(body),keepalive:true})
     .then(r=>{if(r.status===401){try{localStorage.getItem('bb_session')===s?localStorage.removeItem('bb_session'):localStorage.removeItem('bb_gsess');}catch(e){}return null;}return r.ok?r.json():null;}).catch(()=>null);}catch(e){return Promise.resolve(null);}}
 export {startTicket,ensureSession,sync,mergeCloud,cloudData,SOON_GAMES,load,save,levelOf,recordMatch,recordArcade,recordTrophy,GAMES,MISSION_POOL,getChar,weekId};

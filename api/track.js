@@ -6,10 +6,14 @@ export default async function handler(req,res){
   const s=readSession(bearer(req));if(!s)return send(res,401,{error:'Sesi habis, login lagi'});
   const b=req.body||{};const p=b.profile||{};const e=b.event||null;const now=Date.now();
   const rec=(await loadPlayer(s.sub))||{sub:s.sub,email:s.email,firstSeen:now,plays:0,games:{},logins:1};
-  // rename: the first 2 changes are free, every change after that costs 100 ranking points
+  // rename: the first 2 changes are free, every change after that costs 100 ranking points.
+  // The phone also sends how many times the name changed (offline changes too); the server uses the larger count.
   if(p.name!==undefined){const nn=clean(p.name,16);
-    if(nn&&rec.displayName&&nn!==rec.displayName){rec.nameChanges=(rec.nameChanges||0)+1;
-      if(rec.nameChanges>2&&rec.srv){rec.srv.total=Math.max(0,(rec.srv.total||0)-100);rec.srv.week=Math.max(0,(rec.srv.week||0)-100);}}
+    if(nn&&rec.displayName&&nn!==rec.displayName)rec.nameChanges=(rec.nameChanges||0)+1;
+    rec.nameChanges=Math.max(rec.nameChanges||0,num(p.nameChg,999));
+    const due=Math.max(0,rec.nameChanges-2)-(rec.namePaid||0);
+    if(due>0&&rec.srv){rec.srv.total=Math.max(0,(rec.srv.total||0)-100*due);rec.srv.week=Math.max(0,(rec.srv.week||0)-100*due);}
+    if(due>0)rec.namePaid=(rec.namePaid||0)+due;
     if(nn)rec.displayName=nn;}
   if(p.char!==undefined)rec.char=num(p.char,15);
   rec.level=num(p.level,999);rec.coins=num(p.coins);
