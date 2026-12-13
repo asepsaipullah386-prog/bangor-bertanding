@@ -8,7 +8,15 @@ export const CHARS=[
 export function getName(){try{return (localStorage.getItem('bb_name')||'').trim();}catch(e){return '';}}
 export function setName(n){try{n?localStorage.setItem('bb_name',n):localStorage.removeItem('bb_name');}catch(e){}}
 export const myName=ci=>getName()||CHARS[ci][0];
-export const portrait=i=>`p/${i}.webp`;
+// Character photos follow the season costume; your own character also shows the hat you bought in the shop
+import {currentTheme} from './theme.js';
+let _th;const themeHat=()=>{if(_th===undefined){try{const t=currentTheme();_th=t&&t.costume||null;}catch(e){_th=null;}}return _th;};
+const HATID={hat_santa:'santa',hat_party:'party',hat_peci:'peci',hat_imlek:'imlek',hat_flag:'merahputih'};
+function myCi(){try{return Math.max(0,Math.min(15,JSON.parse(localStorage.getItem('bb_char'))|0));}catch(e){return 0;}}
+function shopHat(){try{const s=JSON.parse(localStorage.getItem('bb_shop'));return HATID[s&&s.eq&&s.eq.hat]||null;}catch(e){return null;}}
+export function portraitOf(i,set=''){let k=i===myCi()?shopHat():null;if(!k)k=themeHat();if(k==='peci'&&(i===2||i===3))k=null;
+  return 'p/'+(set?set+'/':'')+(k?'h-'+k+'/':'')+i+'.webp';}
+export const portrait=i=>portraitOf(i);
 let ac=null,master=null,noiseBuf=null,murmur=null;
 export let muted=(()=>{try{return JSON.parse(localStorage.getItem('bb_sound'))===false;}catch(e){return false;}})();
 export function setMuted(m){muted=m;try{localStorage.setItem('bb_sound',JSON.stringify(!m));}catch(e){}if(murmur)murmur.gain.value=m?0:.03;if(m&&'speechSynthesis' in window)speechSynthesis.cancel();if(typeof musicMuteSync==='function')musicMuteSync();}

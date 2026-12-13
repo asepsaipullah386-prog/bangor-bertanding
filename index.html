@@ -207,7 +207,7 @@ header .wrap{display:flex;align-items:center;gap:10px}
 </div></section>
 <section class="sec" id="toko"><div class="wrap"><div class="panel">
   <h2>Toko Koin</h2>
-  <p class="note" style="margin-bottom:8px">Belanjakan koin dari bermain. Barang yang dibeli dipakai karaktermu di game 3D. Koinmu: <b id="shopCoins">0</b></p>
+  <p class="note" style="margin-bottom:8px">Belanjakan koin dari bermain. Topi yang dibeli tampil di karaktermu, di game maupun di fotonya. Koinmu: <b id="shopCoins">0</b></p>
   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px" id="shopTabs"></div>
   <div id="shopList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
   <p class="note" id="shopMsg" style="min-height:1.2em;margin-top:8px"></p>
@@ -365,7 +365,9 @@ const G=[
 const store={get(k,d){try{const v=localStorage.getItem('bb_'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('bb_'+k,JSON.stringify(v));}catch(e){}}};
 let sel=Math.min(C.length-1,Math.max(0,store.get('char',0)|0));window.bbSel=()=>sel;
 let sound=store.get('sound',true);
-const img=i=>`p/${i}.webp`;
+const portraitOf=(i,set='')=>{let k=null;try{if(i===(JSON.parse(localStorage.getItem('bb_char'))|0)){const sh=JSON.parse(localStorage.getItem('bb_shop'));k=({hat_santa:'santa',hat_party:'party',hat_peci:'peci',hat_imlek:'imlek',hat_flag:'merahputih'})[sh&&sh.eq&&sh.eq.hat]||null;}
+  if(!k){const t=JSON.parse(localStorage.getItem('bb_theme_cache'));k=t&&t.costume||null;}}catch(e){}if(k==='peci'&&(i===2||i===3))k=null;return 'p/'+(set?set+'/':'')+(k?'h-'+k+'/':'')+i+'.webp';};
+const img=i=>portraitOf(i);
 const $=id=>document.getElementById(id);
 
 // audio
@@ -398,7 +400,7 @@ $('openPick').onclick=()=>document.getElementById('karakter').scrollIntoView({be
 
 // games
 const pos=[['12%'],['8%','58%']];
-$('games').innerHTML=G.map((g,i)=>`<button class="game${g.u?'':' off'}" data-i="${i}"><div class="scene ${g.s}">${g.c.map((ci,k)=>`<img src="${g.e?`p/${g.e}/${ci}.webp`:img(ci)}" alt="" loading="lazy" style="${g.c.length>1?(k?'right:8%':'left:8%'):'right:10%'}${g.c.length>1&&k?';transform:scaleX(-1)':''}">`).join('')}${g.u?'<span class="soon play">Main</span>':'<span class="soon wait">Segera hadir</span>'}</div>
+$('games').innerHTML=G.map((g,i)=>`<button class="game${g.u?'':' off'}" data-i="${i}"><div class="scene ${g.s}">${g.c.map((ci,k)=>`<img src="${portraitOf(ci,g.e||'')}" alt="" loading="lazy" style="${g.c.length>1?(k?'right:8%':'left:8%'):'right:10%'}${g.c.length>1&&k?';transform:scaleX(-1)':''}">`).join('')}${g.u?'<span class="soon play">Main</span>':'<span class="soon wait">Segera hadir</span>'}</div>
   <div class="body"><h3>${g.n}</h3><p>${g.d}</p><div class="meta">${g.t.map(t=>`<span class="chip">${t}</span>`).join('')}</div></div></button>`).join('');
 function openModal(gi){const g=G[gi];$('mImg').src=img(sel);$('mTitle').textContent=g.n;
   $('mText').textContent=`Segera hadir! Game ini sedang disiapkan dan belum bisa dimainkan. Nanti kamu main sebagai ${C[sel][0]}.`;$('modal').classList.add('open');$('mOk').focus();blip(440);setTimeout(()=>blip(660),90);}

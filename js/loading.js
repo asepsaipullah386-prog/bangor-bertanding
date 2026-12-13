@@ -24,7 +24,7 @@
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   var d=document.createElement('div');d.id='bbLoad';
   var h='<div class="lg">BANGOR <b>BERTANDING</b></div>'+(th&&th.greet?'<div class="gt">'+String(th.greet).replace(/</g,'')+'</div>':'')+'<div class="gm">'+title.replace(/</g,'')+'</div><div class="gr">';
-  for(var i=0;i<16;i++)h+='<figure style="animation-delay:'+(i*0.1).toFixed(1)+'s"><img src="p/'+i+'.webp" alt=""><figcaption>'+NAMES[i]+'</figcaption></figure>';
+  for(var i=0;i<16;i++)h+='<figure style="animation-delay:'+(i*0.1).toFixed(1)+'s"><img src="p/'+(th&&th.costume&&!(th.costume==='peci'&&(i===2||i===3))?'h-'+th.costume+'/':'')+i+'.webp" alt=""><figcaption>'+NAMES[i]+'</figcaption></figure>';
   h+='</div><div class="bar"><i></i></div><div class="tx">Memuat... <span>0</span>%</div><div class="tip"></div>';
   d.innerHTML=h;(document.body||document.documentElement).appendChild(d);
   var bar=d.querySelector('.bar i'),pc=d.querySelector('.tx span'),tip=d.querySelector('.tip');
