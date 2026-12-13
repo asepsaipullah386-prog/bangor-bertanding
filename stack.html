@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tumpuk Burger · Bangor Bertanding</title>
+<meta name="claude:search" content="Game Tumpuk Burger: lapisan roti, daging, keju, selada dan tomat bergerak bolak-balik, ketuk untuk menjatuhkan dan susun setinggi mungkin. Bagian yang meleset terpotong, tumpukan pas memberi bonus.">
+</head><body>
+<script type="module">
+import {shell,drawChar,tone,noise,cheer,rr} from './js/arcade.js';
+{
+const G=shell({key:'stack',title:'TUMPUK BURGER',hudItems:[['Lapis','layers'],['Skor','score'],['Terbaik','best']],
+  how:'Lapisan burger bergerak bolak-balik. <b>Ketuk layar</b> (atau Spasi) untuk menjatuhkannya tepat di atas tumpukan. Bagian yang meleset terpotong. Pas sempurna = bonus dan lapisan melebar lagi.',onStart:start});
+const ctx=G.ctx;
+const KINDS=[{c:'#5a3018',h:22,n:'daging'},{c:'#ffc21a',h:10,n:'keju'},{c:'#5fbf3a',h:12,n:'selada'},{c:'#e8432f',h:12,n:'tomat'},{c:'#5a3018',h:22,n:'daging'},{c:'#f3e6ff',h:10,n:'bawang'}];
+let stack=[],cur=null,falling=[],score=0,perfect=0,run=false,camY=0,t=0,happy=0,sad=0;
+const baseW=()=>Math.min(G.W*.6,320),LH=()=>Math.max(14,Math.min(G.H*.035,26));
+function start(){stack=[{x:G.W/2,w:baseW(),c:'#e7a957',h:LH()*1.4,bun:'bottom'}];falling=[];score=0;perfect=0;camY=0;t=0;run=true;spawn();G.set('layers',0);G.set('score',0);}
+function spawn(){const top=stack[stack.length-1];const k=KINDS[(stack.length-1)%KINDS.length];const dir=stack.length%2?1:-1;
+  cur={x:dir>0?-top.w/2:G.W+top.w/2,w:top.w,c:k.c,h:LH()*(k.h/18),dir,sp:Math.min(520,220+stack.length*12),kind:k.n};}
+function drop(){if(!run||!cur)return;const top=stack[stack.length-1];const dx=cur.x-top.x;const ov=top.w-Math.abs(dx);
+  if(ov<=0){falling.push({...cur,vy:0,rot:0});cur=null;over();return;}
+  if(Math.abs(dx)<6){cur.x=top.x;perfect++;const nw=Math.min(baseW(),cur.w+(perfect>=3?14:0));cur.w=nw;score+=20+perfect*5;G.toast(perfect>2?'PAS x'+perfect+'!':'PAS!',500);tone(880+perfect*60,.1,'triangle',.09);happy=.5;}
+  else{perfect=0;const cut=Math.abs(dx);const nx=top.x+dx/2;const piece={x:dx>0?nx+ov/2+cut/2:nx-ov/2-cut/2,w:cut,c:cur.c,h:cur.h,vy:0,rot:0,vr:(dx>0?1:-1)*2};falling.push(piece);cur.x=nx;cur.w=ov;score+=10;tone(520,.08,'square',.06);noise(.06,1500,1,.1);}
+  stack.push({x:cur.x,w:cur.w,c:cur.c,h:cur.h,kind:cur.kind});G.set('layers',stack.length-1);G.set('score',score);
+  if((stack.length-1)%10===0){G.toast((stack.length-1)+' lapis!',700);cheer(.5,1);}
+  spawn();}
+function over(){run=false;sad=1;noise(.3,300,.8,.3);tone(160,.4,'sawtooth',.1);
+  // put the top bun on
+  const top=stack[stack.length-1];stack.push({x:top.x,w:top.w,c:'#e7a957',h:LH()*1.8,bun:'top'});
+  const n=stack.length-2;setTimeout(()=>G.end(score+n*5,{stack_score:n},'Tumpukan jatuh!'),1100);}
+function height(){return stack.reduce((a,s)=>a+s.h,0);}
+function update(dt){t+=dt;if(cur){cur.x+=cur.dir*cur.sp*dt;const lim=G.W*.5+baseW()*.55;if(cur.x>G.W/2+lim||cur.x<G.W/2-lim){cur.dir*=-1;}}
+  falling.forEach(f=>{f.vy+=1400*dt;f.y=(f.y||0)+f.vy*dt;f.rot+=(f.vr||1)*dt;});falling=falling.filter(f=>f.y<G.H*2);
+  const want=Math.max(0,height()-G.H*.45);camY+=(want-camY)*Math.min(1,dt*4);if(happy>0)happy-=dt;}
+function layer(s,x,y){ctx.fillStyle=s.c;if(s.bun==='top'){const g=ctx.createLinearGradient(0,y-s.h,0,y);g.addColorStop(0,'#d98a3a');g.addColorStop(1,'#f0b866');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,s.w/2,s.h*1.3,0,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#fff3d6';for(let i=0;i<8;i++){ctx.beginPath();ctx.ellipse(x-s.w*.35+i*s.w*.1,y-s.h*.6-Math.sin(i)*s.h*.3,3,1.6,.4,0,7);ctx.fill();}return;}
+  if(s.kind==='selada'){ctx.beginPath();for(let i=0;i<=16;i++){ctx.lineTo(x-s.w/2+i*s.w/16,y-s.h+(i%2)*s.h*.6);}ctx.lineTo(x+s.w/2,y);ctx.lineTo(x-s.w/2,y);ctx.fill();return;}
+  rr(ctx,x-s.w/2,y-s.h,s.w,s.h,Math.min(8,s.h/2));ctx.fill();ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(x-s.w/2+4,y-4,s.w-8,3);}
+function draw(){const W=G.W,H=G.H;const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#b6e3ff');g.addColorStop(1,'#e9f6ff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // height marks
+  const base=H-60+camY;ctx.fillStyle='rgba(18,53,31,.25)';ctx.font='800 13px Nunito,sans-serif';for(let i=10;i<200;i+=10){let yy=base,c=0;for(let k=0;k<Math.min(i+1,stack.length);k++)yy-=stack[k].h;if(i<stack.length&&yy>0&&yy<H){ctx.fillRect(0,yy,W,1);ctx.fillText(i+' lapis',8,yy-4);}}
+  ctx.fillStyle='#8cc63f';ctx.fillRect(0,base,W,H);ctx.fillStyle='#fff';rr(ctx,W/2-baseW()*.7,base-6,baseW()*1.4,14,7);ctx.fill();
+  let y=base-6;stack.forEach(s=>{layer(s,s.x,y);y-=s.h;});
+  if(cur)layer(cur,cur.x,y-(run?18+Math.sin(t*6)*3:0));
+  falling.forEach(f=>{ctx.save();ctx.translate(f.x,y+(f.y||0));ctx.rotate(f.rot);layer({...f},0,0);ctx.restore();});
+  // the character watches from the side
+  const h=Math.min(H*.25,200);drawChar(ctx,G.img,W*.12+20,H-20,h,{sy:happy>0?1.06:1,tilt:run?Math.sin(t*2)*.04:.3});}
+addEventListener('pointerdown',e=>{if(e.target.tagName==='CANVAS')drop();});
+addEventListener('keydown',e=>{if(e.code==='Space'){drop();e.preventDefault();}});
+let last=performance.now();function loop(n){requestAnimationFrame(loop);const dt=Math.min(.04,(n-last)/1000);last=n;update(dt);draw();}requestAnimationFrame(loop);
+window.__g={drop,get n(){return stack.length;},get cur(){return cur;},get top(){return stack[stack.length-1];}};
+}
+</script></body></html>

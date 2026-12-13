@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bangor Bertanding</title>
+<meta name="claude:search" content="Halaman utama game Bangor Bertanding: pilih karakter 3D bertema menu burger lalu pilih game seperti bulu tangkis, tenis meja, puzzle cocok-tiga, tangkap makanan, lari dan tumpuk burger. Ada misi harian dan papan skor contoh. Tampilan hijau cerah bergaya game mobile.">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#12351f;--g2:#1b4a2c;--lime:#8cc63f;--yel:#ffd21f;--red:#e8432f;--ink:#12351f;--paper:#f6f9ef;--card:#ffffff;--mut:#4d6b55}
+:root[data-theme=dark]{--paper:#0c2215;--card:#143323;--ink:#eef6e6;--mut:#a9c7ae}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#0c2215;--card:#143323;--ink:#eef6e6;--mut:#a9c7ae}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3,.disp{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05}
+button{font:inherit;cursor:pointer;border:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 10px;position:sticky;top:0;z-index:20}
+header .wrap{display:flex;align-items:center;gap:10px}
+.logo{font-family:"Baloo 2";font-weight:800;font-size:22px;letter-spacing:.3px;line-height:1;flex:1}
+.logo b{color:var(--lime)}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border-radius:20px;padding:6px 12px;font-weight:800;font-size:14px}
+.coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a6,#ffd21f 45%,#d99a00);box-shadow:inset 0 0 0 2px #e0a800}
+.icon-btn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
+.icon-btn svg{width:20px;height:20px}
+</style>
+<header><div class="wrap">
+  <div class="logo">BANGOR <b>BERTANDING</b></div>
+  <div class="pill" title="Koin"><span class="coin"></span><span id="coins">0</span></div>
+  <div class="pill" title="Piala"><svg viewBox="0 0 24 24" width="16" height="16" fill="#ffd21f"><path d="M7 3h10v5a5 5 0 0 1-10 0z"/><path d="M5 4H3v2a4 4 0 0 0 4 4M19 4h2v2a4 4 0 0 1-4 4" stroke="#ffd21f" stroke-width="2" fill="none"/><rect x="10.5" y="12" width="3" height="5"/><rect x="7" y="17" width="10" height="3" rx="1"/></svg><span id="trophies">0</span></div>
+  <div class="pill" title="Level">Lv <span id="lvl">1</span></div>
+  <button class="icon-btn" id="snd" aria-label="Suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+</div></header>
+
+<style>
+.hero{background:linear-gradient(180deg,var(--g) 0,var(--g2) 100%);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:auto -10% -40% -10%;height:70%;background:radial-gradient(ellipse at center,rgba(140,198,63,.45),transparent 65%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-top:12px;padding-bottom:18px;position:relative}
+@media(min-width:820px),(orientation:landscape) and (min-width:600px){.hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding-top:16px;padding-bottom:20px}.stage{height:clamp(220px,calc(100vh - 190px),440px)}}
+.stage{position:relative;height:clamp(190px,36vh,380px);display:grid;grid-template-rows:100%;grid-template-columns:100%;place-items:end center}
+.stage .court{position:absolute;left:2%;right:2%;bottom:0;height:26%;background:#2f8a4a;border-radius:50%/40%;box-shadow:inset 0 0 0 4px rgba(255,255,255,.55)}
+.stage .court::after{content:"";position:absolute;left:50%;top:8%;bottom:8%;width:4px;margin-left:-2px;background:rgba(255,255,255,.55)}
+.stage img{position:relative;height:96%;max-width:92%;object-fit:contain;filter:drop-shadow(0 14px 10px rgba(0,0,0,.35));animation:bob 2.4s ease-in-out infinite;transform-origin:50% 100%}
+.stage img.pop{animation:pop .45s ease-out,bob 2.4s ease-in-out .45s infinite}
+@keyframes bob{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-8px) scaleY(1.02)}}
+@keyframes pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1)}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}
+.stage.live canvas{opacity:1}.stage.live img{visibility:hidden}
+.sigline{display:block;margin-top:6px;font-weight:800;color:var(--yel);font-size:15px}
+.arrow{position:absolute;top:45%;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:22px;font-weight:800;display:grid;place-items:center;z-index:2}
+.arrow.l{left:0}.arrow.r{right:0}
+.who .tag{display:inline-block;background:var(--lime);color:var(--g);font-weight:800;font-size:13px;border-radius:14px;padding:3px 10px}
+.who h1{font-size:clamp(30px,7vw,48px);margin:6px 0 2px}
+.who p{opacity:.9;max-width:46ch}
+.stats{display:grid;gap:6px;margin:10px 0 14px;max-width:420px}
+.stat{display:grid;grid-template-columns:92px minmax(0,1fr) 28px;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--lime),var(--yel));transition:width .5s}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 22px;border-radius:26px;font-weight:800;font-size:16px;display:inline-flex;align-items:center;gap:8px}
+.btn.main{background:var(--yel);color:var(--g);box-shadow:0 4px 0 #c99a00}
+.btn.main:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a00}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+</style>
+<section class="hero" id="beranda"><div class="wrap">
+  <div class="stage">
+    <div class="court"></div>
+    <button class="arrow l" id="prev" aria-label="Karakter sebelumnya">‹</button>
+    <img id="heroImg" alt="">
+    <canvas id="hero3d" aria-hidden="true"></canvas>
+    <button class="arrow r" id="next" aria-label="Karakter berikutnya">›</button>
+  </div>
+  <div class="who">
+    <span class="tag" id="heroTag"></span><span class="sigline" id="heroSig"></span>
+    <h1 id="heroName"></h1>
+    <p id="heroDesc"></p>
+    <div class="stats" id="stats"></div>
+    <div class="cta">
+      <button class="btn main" id="playNow">Main sekarang</button>
+      <button class="btn ghost" id="openPick">Ganti karakter</button>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.sec{padding:28px 0 6px}
+.sec h2{font-size:clamp(26px,5vw,34px);margin-bottom:4px}
+.sec .sub{color:var(--mut);margin-bottom:16px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.game{background:var(--card);border-radius:20px;overflow:hidden;text-align:left;color:inherit;box-shadow:0 2px 0 rgba(0,0,0,.06),0 8px 24px rgba(18,53,31,.08);display:flex;flex-direction:column;transition:transform .15s}
+.game:hover{transform:translateY(-3px)}
+.scene{height:150px;position:relative;overflow:hidden}
+.scene img{position:absolute;bottom:6px;height:120px;filter:drop-shadow(0 6px 4px rgba(0,0,0,.25))}
+.scene .soon.play{background:#ffd21f;color:#12351f}
+.scene .soon{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:800;border-radius:12px;padding:3px 10px}
+.game .body{padding:12px 14px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.game h3{font-size:22px}
+.game p{color:var(--mut);font-size:14px}
+.game .meta{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:800;border-radius:10px;padding:2px 9px;background:color-mix(in srgb,var(--lime) 22%,transparent);color:inherit}
+/* scene backdrops */
+.s-badm{background:linear-gradient(#7cc0f0,#bfe3ff 55%,#2f8a4a 55%)}
+.s-badm::before{content:"";position:absolute;left:50%;bottom:0;width:6px;height:62%;margin-left:-3px;background:repeating-linear-gradient(#fff 0 3px,transparent 3px 8px),#ddd;opacity:.9}
+.s-tt{background:linear-gradient(#2a4f7a,#3c6fa3 60%,#1f3a5c 60%)}
+.s-tt::before{content:"";position:absolute;left:12%;right:12%;bottom:30px;height:16px;background:#2a6fd1;border-top:3px solid #fff;box-shadow:0 22px 0 -6px #333}
+.s-tt::after{content:"";position:absolute;left:50%;bottom:46px;width:3px;height:16px;background:#fff}
+.s-crush{background:radial-gradient(circle at 30% 20%,#ffd9a8,#f39c12)}
+.s-crush::before{content:"";position:absolute;inset:14px 40% 14px 14px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 2px,transparent 2px 36px),repeating-linear-gradient(0deg,rgba(255,255,255,.35) 0 2px,transparent 2px 36px);border-radius:12px;background-color:rgba(255,255,255,.18)}
+.s-catch{background:linear-gradient(#ffe9a8,#ffcf5a)}
+.s-catch::before{content:"";position:absolute;left:18%;top:16px;width:22px;height:22px;border-radius:50%;background:#e8a957;box-shadow:60px 30px 0 -2px #e8432f,120px 8px 0 #f4c542,30px 54px 0 -4px #8cc63f}
+.s-run{background:linear-gradient(#ffb36b,#ff8a5c 50%,#5a4a3a 50%)}
+.s-run::before{content:"";position:absolute;left:0;right:0;bottom:36px;height:4px;background:repeating-linear-gradient(90deg,#fff 0 30px,transparent 30px 60px)}
+.s-stack{background:linear-gradient(#b6e3ff,#e9f6ff)}
+.s-stack::before{content:"";position:absolute;left:14%;bottom:8px;width:110px;height:70px;background:linear-gradient(#e0a04f 0 25%,#5fbf3a 25% 35%,#5a3018 35% 60%,#ffc21a 60% 68%,#5a3018 68% 88%,#e7a957 88%);border-radius:50px 50px 14px 14px}
+</style>
+<section class="sec" id="game"><div class="wrap">
+  <h2>Pilih game</h2>
+  <p class="sub">Semua game dimainkan dengan karakter pilihanmu.</p>
+  <div class="games" id="games"></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:820px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(18,53,31,.08)}
+.panel h2{font-size:26px;margin-bottom:10px}
+.mission{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.mission:first-of-type{border-top:0}
+.mission b{font-size:15px}
+.mission .rw{display:flex;align-items:center;gap:4px;font-weight:800;font-size:14px}
+.mission .bar{grid-column:1/-1;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.mission small{color:var(--mut);font-weight:700}
+.rank{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.rank:first-of-type{border-top:0}
+.rank .n{font-family:"Baloo 2";font-weight:800;font-size:20px;text-align:center}
+.rank img{width:44px;height:44px;object-fit:contain}
+.rank b{display:block;font-size:15px}
+.rank small{color:var(--mut)}
+.rank .pt{font-weight:800}
+.rank.me{background:color-mix(in srgb,var(--lime) 18%,transparent);border-radius:12px;padding-inline:6px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+.lv{margin-top:14px}.lvtop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.lv .bar{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.best{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent);font-weight:700}.best span{font-weight:800}
+.empty{color:var(--mut);padding:8px 0}
+</style>
+<section class="sec" id="peringkat"><div class="wrap two">
+  <div class="panel"><h2>Misi harian</h2><div id="missions"></div><p class="note">Misi baru setiap hari pukul 00.00. Hadiah koin otomatis masuk saat misi selesai.</p><div class="lv"><div class="lvtop"><b>Level <span id="lvl2">1</span></b><small id="lvTxt"></small></div><div class="bar"><i id="lvBar" style="width:0"></i></div></div></div>
+  <div class="panel"><h2>Papan skor minggu ini</h2><div id="ranks"></div><h3 class="disp" style="font-size:20px;margin:14px 0 6px">Rekor per game</h3><div id="bests"></div><p class="note">Menang +100, kalah +20, smash jadi poin +5, menang 11-0 bonus +50, dikali tingkat kesulitan (Mudah 1, Sedang 1,5, Sulit 2). Game skor: 100 skor = 1 poin, hanya skor terbaik per hari. Peringkat direset tiap Senin. Skor tersimpan di perangkat ini.</p></div>
+</div></section>
+
+<style>
+.sec.chars{padding-bottom:28px}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:10px}
+.ch{background:var(--card);border-radius:16px;padding:8px 6px 10px;text-align:center;color:inherit;box-shadow:0 4px 14px rgba(18,53,31,.08);border:3px solid transparent}
+.ch img{width:100%;height:96px;object-fit:contain}
+.ch span{display:block;font-weight:800;font-size:13px;line-height:1.2;margin-top:4px}
+.ch.sel{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 15%,var(--card))}
+</style>
+<section class="sec chars" id="karakter"><div class="wrap">
+  <h2>Karakter</h2>
+  <p class="sub">16 karakter dari menu. Ketuk untuk memilih.</p>
+  <div class="roster" id="roster"></div>
+</div></section>
+
+<style>
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--g);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.bottom a{color:#cfe6c2;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;padding:6px 0;border-radius:12px;min-height:48px}
+nav.bottom a.on{color:var(--g);background:var(--lime)}
+nav.bottom svg{width:22px;height:22px}
+@media(min-width:900px){nav.bottom{left:50%;right:auto;bottom:14px;transform:translateX(-50%);width:520px;border-radius:22px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.25)}body{padding-bottom:90px}}
+@media(max-height:500px) and (orientation:landscape){nav.bottom a{min-height:38px;padding:2px 0;font-size:11px;flex-direction:row;justify-content:center;gap:6px}nav.bottom svg{width:18px;height:18px}body{padding-bottom:56px}.who p{display:none}.who h1{font-size:30px}.stats{margin:6px 0 10px}.btn{min-height:42px}.hero .wrap{padding-top:6px;padding-bottom:50px}.stage{height:calc(100vh - 160px);min-height:170px}}
+.modal{position:fixed;inset:0;z-index:40;background:rgba(6,20,12,.65);display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+@media(min-width:700px){.modal{align-items:center}}
+.sheet{background:var(--card);color:var(--ink);width:min(560px,100%);border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));text-align:center;animation:up .25s ease-out}
+@media(min-width:700px){.sheet{border-radius:24px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet img{height:150px;object-fit:contain}
+.sheet h3{font-size:28px;margin:6px 0}
+.sheet p{color:var(--mut);margin-bottom:16px}
+.sheet .btn.main{width:100%;justify-content:center}
+</style>
+<nav class="bottom">
+  <a href="#beranda" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Beranda</a>
+  <a href="#game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/></svg>Game</a>
+  <a href="#peringkat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Peringkat</a>
+  <a href="#karakter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Karakter</a>
+</nav>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet">
+  <img id="mImg" alt="">
+  <h3 id="mTitle"></h3>
+  <p id="mText"></p>
+  <button class="btn main" id="mOk">Oke</button>
+</div></div>
+
+<script>
+{
+const C=[
+ ['Si Jelata','Burger sederhana yang ramah. Cocok untuk pemula.','Serba bisa',[6,5,7]],
+ ['Si Juragan','Bos pasar berpeci dan berkumis. Pukulannya mantap.','Penyerang',[5,8,6]],
+ ['Si Ningrat','Bangsawan berblangkon, 2 lapis daging. Jago pukulan tipis.','Pengatur',[5,6,9]],
+ ['Si Sultan','3 lapis daging, bermahkota emas. Karakter terkuat.','Penyerang',[4,10,7]],
+ ['Si BBQ','Daging asap dengan asap mengepul. Permainannya panas.','Penyerang',[5,8,6]],
+ ['Si Fish','Burger ikan bersirip. Larinya licin dan cepat.','Pelari',[9,5,6]],
+ ['Si Pitik','Ayam krispi yang serba bisa dan stabil.','Serba bisa',[7,6,7]],
+ ['Si Pitik Fire','Ayam pedas berapi. Smash-nya paling panas.','Penyerang',[6,9,5]],
+ ['Si Garlic','Saus bawang putih creamy. Bikin lawan pusing.','Pengatur',[6,6,8]],
+ ['Si Hotdog','Lengan panjang, jago menjangkau bola jauh.','Bertahan',[6,6,8]],
+ ['Si Kentang','Renyah, cepat, dan tidak pernah menyerah.','Pelari',[9,5,6]],
+ ['Si Nugget','Mungil tapi paling lincah.','Pelari',[10,4,6]],
+ ['Lemon Tea','Tenang, sejuk, dan susah ditebak.','Pengatur',[7,5,9]],
+ ['Si Hampers','Kotak hadiah penuh burger. Paling dermawan.','Bertahan',[5,6,8]],
+ ['Si Grill Box','Kotak segi enam berisi burger dan kentang. Paling tangguh.','Bertahan',[5,7,8]],
+ ['Si Crazy Bucket','Ember penuh ayam krispi. Paling heboh.','Penyerang',[6,9,5]],
+];
+const G=[
+ {n:'Bulu Tangkis',d:'Smash, lob, dan drop melawan CPU di lapangan 3D.',t:['Olahraga','1 lawan 1'],s:'s-badm',c:[7,3],u:'badminton.html',k:'badminton'},
+ {n:'Tenis Meja',d:'Reli cepat, bola memantul di meja. Ada turnamen dan piala.',t:['Olahraga','1 lawan 1'],s:'s-tt',c:[12,9],u:'tt.html',k:'tt'},
+ {n:'Bangor Crush',d:'Cocokkan 3 menu yang sama. Buat kombo dan ledakan.',t:['Puzzle','Level'],s:'s-crush',c:[3,0],u:'crush.html',k:'crush'},
+ {n:'Tangkap Makanan',d:'Tangkap makanan yang jatuh, hindari bom.',t:['Arkade','Skor tertinggi'],s:'s-catch',c:[15],u:'catch.html',k:'catch'},
+ {n:'Bangor Run',d:'Lari terus, lompati rintangan, kumpulkan koin.',t:['Arkade','Tanpa akhir'],s:'s-run',c:[11,10],u:'run.html',k:'run'},
+ {n:'Tumpuk Burger',d:'Susun lapisan burger setinggi mungkin tanpa jatuh.',t:['Arkade','Ketepatan'],s:'s-stack',c:[1],u:'stack.html',k:'stack'},
+];
+const store={get(k,d){try{const v=localStorage.getItem('bb_'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('bb_'+k,JSON.stringify(v));}catch(e){}}};
+let sel=Math.min(C.length-1,Math.max(0,store.get('char',0)|0));window.bbSel=()=>sel;
+let sound=store.get('sound',true);
+const img=i=>`p/${i}.webp`;
+const $=id=>document.getElementById(id);
+
+// audio
+let ac=null;
+function blip(f=660,d=.08,type='triangle',v=.08){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+function setSound(){$('wave').style.display=sound?'':'none';$('snd').setAttribute('aria-pressed',sound);}
+$('snd').onclick=()=>{sound=!sound;store.set('sound',sound);setSound();blip(880);};setSound();
+
+// hero
+const SN=['Kecepatan','Kekuatan','Kontrol'];
+const SIG=['Lambaian ramah','Gaya juragan','Hormat bangsawan','Tongkat sultan','Kipas kepanasan','Gaya renang','Tarian ayam','Hentakan api','Putaran bawang','Peregangan panjang','Lari di tempat','Lompat-lompat','Santai sejuk','Kasih hadiah','Pamer otot','Joget heboh'];
+function renderHero(anim){
+  const [n,d,t,st]=C[sel];
+  const h=$('heroImg');h.src=img(sel);h.alt=n;
+  if(anim){h.classList.remove('pop');void h.offsetWidth;h.classList.add('pop');}
+  $('heroName').textContent=n;$('heroSig').textContent='Ciri khas: '+SIG[sel];if(window.bbHeroSet)window.bbHeroSet(sel);$('heroDesc').textContent=d;$('heroTag').textContent=t;
+  $('stats').innerHTML=st.map((v,i)=>`<div class="stat"><span>${SN[i]}</span><div class="bar"><i style="width:${v*10}%"></i></div><span>${v}</span></div>`).join('');
+  document.querySelectorAll('.ch').forEach((b,i)=>b.classList.toggle('sel',i===sel));
+}
+function pick(i){sel=(i+C.length)%C.length;store.set('char',sel);renderHero(true);blip(520+sel*20);}
+$('prev').onclick=()=>pick(sel-1);$('next').onclick=()=>pick(sel+1);
+let sx=null;$('heroImg').parentElement.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;},{passive:true});
+$('heroImg').parentElement.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)pick(sel+(dx<0?1:-1));sx=null;});
+addEventListener('keydown',e=>{if($('modal').classList.contains('open')){if(e.key==='Escape')closeModal();return;}if(e.key==='ArrowLeft')pick(sel-1);if(e.key==='ArrowRight')pick(sel+1);});
+
+// roster
+$('roster').innerHTML=C.map((c,i)=>`<button class="ch" data-i="${i}"><img src="${img(i)}" alt="" loading="lazy"><span>${c[0]}</span></button>`).join('');
+$('roster').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;pick(+b.dataset.i);scrollTo({top:0,behavior:'smooth'});};
+$('openPick').onclick=()=>document.getElementById('karakter').scrollIntoView({behavior:'smooth'});
+
+// games
+const pos=[['12%'],['8%','58%']];
+$('games').innerHTML=G.map((g,i)=>`<button class="game" data-i="${i}"><div class="scene ${g.s}">${g.c.map((ci,k)=>`<img src="${img(ci)}" alt="" loading="lazy" style="${g.c.length>1?(k?'right:8%':'left:8%'):'right:10%'}${g.c.length>1&&k?';transform:scaleX(-1)':''}">`).join('')}${g.u?'<span class="soon play">Main</span>':'<span class="soon">Segera hadir</span>'}</div>
+  <div class="body"><h3>${g.n}</h3><p>${g.d}</p><div class="meta">${g.t.map(t=>`<span class="chip">${t}</span>`).join('')}</div></div></button>`).join('');
+function openModal(gi){const g=G[gi];$('mImg').src=img(sel);$('mTitle').textContent=g.n;
+  $('mText').textContent=`Game ini sedang dibuat. Nanti kamu main sebagai ${C[sel][0]}.`;$('modal').classList.add('open');$('mOk').focus();blip(440);setTimeout(()=>blip(660),90);}
+function closeModal(){$('modal').classList.remove('open');}
+$('games').onclick=e=>{const b=e.target.closest('.game');if(!b)return;const g=G[+b.dataset.i];if(g.u){location.href=g.u;}else openModal(+b.dataset.i);};
+$('playNow').onclick=()=>{location.href='badminton.html';};
+$('mOk').onclick=closeModal;$('modal').onclick=e=>{if(e.target.id==='modal')closeModal();};
+
+window.bbRanks=()=>{if(window.bbRenderProfile)window.bbRenderProfile(sel);};
+const _r=renderHero;renderHero=a=>{_r(a);window.bbRanks();};
+// bottom nav highlight
+const navs=[...document.querySelectorAll('nav.bottom a')];
+const secs=navs.map(a=>document.querySelector(a.getAttribute('href')));
+const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){const i=secs.indexOf(en.target);navs.forEach((a,k)=>a.classList.toggle('on',k===i));}});},{rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s=>io.observe(s));
+
+renderHero(false);
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {DEFS,buildChar,pose,blend,apply,fxTick} from './js/chars.js';
+import {load,levelOf,GAMES,MISSION_POOL} from './js/score.js';
+{
+const NAMES=['Si Jelata','Si Juragan','Si Ningrat','Si Sultan','Si BBQ','Si Fish','Si Pitik','Si Pitik Fire','Si Garlic','Si Hotdog','Si Kentang','Si Nugget','Lemon Tea','Si Hampers','Si Grill Box','Si Crazy Bucket'];
+const fmt=n=>Math.round(n).toLocaleString('id-ID');
+window.bbRenderProfile=sel=>{const p=load();const L=levelOf(p.total);
+  document.getElementById('coins').textContent=fmt(p.coins);document.getElementById('lvl').textContent=L.level;document.getElementById('lvl2').textContent=L.level;
+  document.getElementById('lvTxt').textContent=fmt(L.cur)+' / '+fmt(L.need)+' poin ke level '+(L.level+1);document.getElementById('lvBar').style.width=Math.min(100,L.cur/L.need*100)+'%';
+  document.getElementById('missions').innerHTML=p.missions.list.map(m=>{const d=MISSION_POOL.find(x=>x.id===m.id);return `<div class="mission"><b>${d.t}${m.done?' ✓':''}</b><span class="rw"><span class="coin"></span>${d.r}</span><div class="bar"><i style="width:${Math.min(100,m.p/d.n*100)}%"></i></div><small>${fmt(m.p)} / ${fmt(d.n)}</small></div>`;}).join('');
+  const rows=Object.entries(p.week.byChar).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('ranks').innerHTML=(rows.length?rows.slice(0,6).map(([k,v],i)=>`<div class="rank${+k===sel?' me':''}"><span class="n">${i+1}</span><img src="p/${k}.webp" alt=""><div><b>${NAMES[+k]}</b><small>poin minggu ini</small></div><span class="pt">${fmt(v)}</span></div>`).join(''):'<div class="empty">Belum ada poin minggu ini. Main Bulu Tangkis untuk mulai mengumpulkan poin.</div>')+
+    `<div class="rank me"><span class="n">Σ</span><img src="p/${sel}.webp" alt=""><div><b>Total kamu</b><small>minggu ini</small></div><span class="pt">${fmt(p.week.points)}</span></div>`;
+  const tr=p.trophies||{};document.getElementById('bests').innerHTML=Object.entries(GAMES).map(([k,n])=>`<div class="best">${n}${tr[k]?` <small style="color:#c99a00;font-weight:800"> · ${tr[k]} piala</small>`:''}<span>${p.best[k]?fmt(p.best[k]):'–'}</span></div>`).join('');
+  const tot=Object.values(tr).reduce((a,b)=>a+b,0);const tp=document.getElementById('trophies');if(tp)tp.textContent=tot;};
+window.bbRenderProfile(window.bbSel?window.bbSel():0);
+addEventListener('pageshow',()=>window.bbRenderProfile(window.bbSel?window.bbSel():0));
+const cv=document.getElementById('hero3d'),stage=cv.parentElement;
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){renderer=null;}
+if(renderer){
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  const scene=new THREE.Scene();scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+  scene.add(new THREE.HemisphereLight('#ffffff','#5c8a4a',.7));
+  const sun=new THREE.DirectionalLight('#fff6e8',2.2);sun.position.set(3,6,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-2,right:2,top:3,bottom:-1});scene.add(sun);
+  const rim=new THREE.DirectionalLight('#cfe8ff',1);rim.position.set(-4,3,-3);scene.add(rim);
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.4,48),new THREE.ShadowMaterial({opacity:.35}));sh.rotation.x=-Math.PI/2;sh.receiveShadow=true;scene.add(sh);
+  const cam=new THREE.PerspectiveCamera(30,1,.1,50);
+  const cache={};let J=null,ci=-1,T=0,cur=null,visible=true,pop=0;
+  function set(i){if(i===ci)return;ci=i;if(J)J.root.visible=false;
+    J=cache[i]||(cache[i]=buildChar(DEFS[i]));if(!J.root.parent)scene.add(J.root);J.root.visible=true;J.root.rotation.y=-.3;J.root.scale.setScalar(1);cur=pose('sig',0,i);T=0;pop=1;resetFit();fit();}
+  const box=new THREE.Box3(),fitBox=new THREE.Box3(),tmpC=new THREE.Vector3(),tmpS=new THREE.Vector3();let camD=null,camC=new THREE.Vector3(0,.9,0);
+  function resetFit(){fitBox.makeEmpty();camD=null;}
+  function fit(){const r=stage.getBoundingClientRect();if(!r.width)return;renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}
+  function frame(dt){if(!J)return;J.root.updateMatrixWorld(true);box.setFromObject(J.root);
+    if(!box.isEmpty()){if(fitBox.isEmpty())fitBox.copy(box);else fitBox.union(box);}
+    fitBox.getCenter(tmpC);fitBox.getSize(tmpS);
+    const th=Math.tan(cam.fov*Math.PI/360),pad=1.12;
+    const dH=(tmpS.y*pad/2)/th,dW=(Math.max(tmpS.x,tmpS.z)*pad/2)/(th*cam.aspect);const want=Math.max(dH,dW)+tmpS.z*.5;
+    camD=camD===null?want:camD+(want-camD)*Math.min(1,dt*4);camC.lerp(tmpC,camD===want?1:Math.min(1,dt*4));
+    const dir=new THREE.Vector3(.16,.12,1).normalize();cam.position.copy(camC).addScaledVector(dir,camD);cam.lookAt(camC);}
+  addEventListener('resize',()=>setTimeout(fit,80));
+  new IntersectionObserver(es=>{visible=es[0].isIntersecting;},{threshold:0}).observe(stage);
+  window.bbHeroSet=set;set(window.bbSel?window.bbSel():0);
+  const clock=new THREE.Clock();
+  function tick(){requestAnimationFrame(tick);const dt=Math.min(.05,clock.getDelta());if(!visible||!J)return;T+=dt;
+    const tgt=pose('sig',T,ci);cur=blend(cur,tgt,.25);apply(J,cur,T);fxTick(J,T,cur);
+    if(pop>0)pop=Math.max(0,pop-dt*3);
+    frame(dt);renderer.render(scene,cam);if(!stage.classList.contains('live'))stage.classList.add('live');}
+  tick();
+}
+}
+</script>
+</body>
+</html>
