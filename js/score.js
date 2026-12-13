@@ -10,9 +10,9 @@ const MISSION_POOL=[
  {id:'smash',t:'Cetak 10 poin lewat smash',n:10,r:80},
  {id:'win_tt',t:'Menangkan 2 pertandingan Tenis Meja',n:2,r:100},
  {id:'crush_level',t:'Selesaikan 3 level Bangor Crush',n:3,r:120},
- {id:'catch_score',t:'Dapat skor 1.500 di Tangkap Makanan',n:1500,r:100,max:true},
- {id:'run_score',t:'Lari sejauh 1.000 m di Bangor Run',n:1000,r:100,max:true},
- {id:'stack_score',t:'Susun 15 lapis di Tumpuk Burger',n:15,r:100,max:true},
+ {id:'catch_score',t:'Dapat skor 1.500 di Tangkap Makanan',n:1500,r:100,max:true,soon:true},
+ {id:'run_score',t:'Lari sejauh 1.000 m di Bangor Run',n:1000,r:100,max:true,soon:true},
+ {id:'stack_score',t:'Susun 15 lapis di Tumpuk Burger',n:15,r:100,max:true,soon:true},
  {id:'play',t:'Main 5 kali game apa saja',n:5,r:60},
  {id:'win_tennis',t:'Menangkan 2 pertandingan Tenis',n:2,r:100},
  {id:'win_fight',t:'Menangkan 3 pertarungan Fight',n:3,r:120},
@@ -22,7 +22,7 @@ function load(){let p=null;try{p=JSON.parse(localStorage.getItem(KEY));}catch(e)
   p=Object.assign({coins:200,total:0,week:{id:weekId(),points:0,byChar:{}},best:{},day:{date:today(),best:{}},missions:null,played:0,wins:0},p||{});
   if(p.week.id!==weekId())p.week={id:weekId(),points:0,byChar:{}};
   if(p.day.date!==today())p.day={date:today(),best:{}};
-  if(!p.missions||p.missions.date!==today()){const seed=today().split('-').reduce((a,b)=>a*31+ +b,7);const pool=[...MISSION_POOL];const pick=[];let s=seed;
+  if(!p.missions||p.missions.date!==today()||p.missions.list.some(m=>{const d=MISSION_POOL.find(x=>x.id===m.id);return !d||d.soon;})){const seed=today().split('-').reduce((a,b)=>a*31+ +b,7);const pool=MISSION_POOL.filter(m=>!m.soon);const pick=[];let s=seed;
     while(pick.length<3){s=(s*1103515245+12345)%2147483648;pick.push(pool.splice(s%pool.length,1)[0]);}
     p.missions={date:today(),list:pick.map(m=>({id:m.id,p:0,done:false}))};}
   return p;}
@@ -51,4 +51,5 @@ function recordArcade(game,score,charIdx,extra={}){const p=load();
 function recordTrophy(game,charIdx){const p=load();p.trophies=p.trophies||{};p.trophies[game]=(p.trophies[game]||0)+1;
   addPoints(p,250,charIdx);p.coins+=150;save(p);return {count:p.trophies[game],points:250,coins:150};}
 function getChar(){try{return Math.max(0,Math.min(15,JSON.parse(localStorage.getItem('bb_char'))|0));}catch(e){return 0;}}
-export {load,save,levelOf,recordMatch,recordArcade,recordTrophy,GAMES,MISSION_POOL,getChar,weekId};
+const SOON_GAMES=['catch','run','stack','snake'];
+export {SOON_GAMES,load,save,levelOf,recordMatch,recordArcade,recordTrophy,GAMES,MISSION_POOL,getChar,weekId};

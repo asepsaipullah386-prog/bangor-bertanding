@@ -135,9 +135,11 @@ button{font:inherit;border:none;cursor:pointer}
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const portrait=i=>`p/ten/${i}.webp`;
+import {buildTennisRacket} from './js/gear.js';
 import {DEFS,buildChar,pose,blend,apply,fxTick} from './js/chars.js';
 import {recordMatch,recordTrophy,getChar} from './js/score.js';
-import {CHARS,portrait,initAudio,setMuted,muted,sndHit,sndSwish,cheer,groan,shout,SHOUT_GOOD,SHOUT_SMASH,myName,tone,noise} from './js/common.js';
+import {CHARS,portrait as portrait0,initAudio,setMuted,muted,sndHit,sndSwish,cheer,groan,shout,SHOUT_GOOD,SHOUT_SMASH,myName,tone,noise} from './js/common.js';
 {
 // ===================== setup =====================
 const $=id=>document.getElementById(id);
@@ -272,7 +274,7 @@ const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:'#ffffff'
 let myIdx=getChar(),opIdx=(myIdx+1+Math.floor(Math.random()*15))%16,diff=1;
 const DIFF=[{spd:.72,miss:.22,err:1.2,react:.35,smash:.15},{spd:.9,miss:.08,err:.75,react:.18,smash:.4},{spd:1.05,miss:.02,err:.4,react:.08,smash:.7}];
 const cache={};
-function addPaddle(J){if(J.paddle)return;J.racket.scale.set(1.35,1.15,1.35);J.paddle=J.racket;return;const g=new THREE.Group();g.position.set(0,-.02,.02);g.rotation.set(-.2,0,0);J.handR.add(g);
+function addPaddle(J){if(J.paddle)return;J.racket.visible=false;J.paddle=buildTennisRacket(J.handR,J.def&&J.def.racket||'#1f5fbf');return;const g=new THREE.Group();g.position.set(0,-.02,.02);g.rotation.set(-.2,0,0);J.handR.add(g);
   const h=new THREE.Mesh(new THREE.BoxGeometry(.05,.13,.035),new THREE.MeshStandardMaterial({color:'#b07a40',roughness:.6}));h.position.y=-.06;g.add(h);
   const face=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.018,28),[new THREE.MeshStandardMaterial({color:'#b07a40'}),new THREE.MeshStandardMaterial({color:'#d62f22',roughness:.7}),new THREE.MeshStandardMaterial({color:'#111',roughness:.7})]);
   face.rotation.z=Math.PI/2;face.rotation.y=Math.PI/4;face.position.y=-.22;face.scale.set(1,1,1.1);face.castShadow=true;g.add(face);J.paddle=g;}

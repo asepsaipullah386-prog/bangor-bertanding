@@ -135,9 +135,10 @@ button{font:inherit;border:none;cursor:pointer}
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const portrait=i=>`p/bad/${i}.webp`;
 import {DEFS,buildChar,pose,blend,apply,fxTick} from './js/chars.js';
 import {recordMatch,recordTrophy,getChar} from './js/score.js';
-import {CHARS,portrait,initAudio,setMuted,muted,sndHit,sndSwish,cheer,groan,shout,SHOUT_GOOD,SHOUT_SMASH,myName,tone,noise} from './js/common.js';
+import {CHARS,portrait as portrait0,initAudio,setMuted,muted,sndHit,sndSwish,cheer,groan,shout,SHOUT_GOOD,SHOUT_SMASH,myName,tone,noise} from './js/common.js';
 {
 // ===================== setup =====================
 const $=id=>document.getElementById(id);
