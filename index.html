@@ -301,7 +301,7 @@ nav.bottom svg{width:22px;height:22px}
 <div class="modal" id="nmodal" role="dialog" aria-modal="true"><div class="sheet">
   <h3>Nama pemain</h3>
   <p>Tulis nama yang kamu mau. Nama ini tampil di papan skor dan disebut wasit di semua game.</p>
-  <input id="nInput" maxlength="16" autocomplete="off" placeholder="Contoh: Asep Juara">
+  <input id="nInput" maxlength="16" autocomplete="off" placeholder="Nama wajib diisi">
   <button class="btn main" id="nSave">Simpan</button>
   <button class="btn ghost" id="nClose" style="width:100%;justify-content:center;background:#eee;color:#12351f;margin-top:8px">Batal</button>
 </div></div>
@@ -528,7 +528,7 @@ const pN=()=>{const n=(localStorage.getItem('bb_name')||'').trim();$('pName').te
 $('nameBtn').onclick=()=>{$('nInput').value=localStorage.getItem('bb_name')||'';$('nmodal').classList.add('open');setTimeout(()=>$('nInput').focus(),50);};
 const nClose=()=>$('nmodal').classList.remove('open');$('nClose').onclick=nClose;$('nmodal').onclick=e=>{if(e.target.id==='nmodal')nClose();};
 $('nSave').onclick=()=>{const v=window.bbValidName?window.bbValidName($('nInput').value):$('nInput').value.trim().slice(0,16);if(!v){alertName();return;}try{localStorage.setItem('bb_name',v);}catch(e){}pN();nClose();if(window.bbRenderProfile&&window.bbSel)window.bbRenderProfile(window.bbSel());};
-function alertName(){$('nInput').style.borderColor='#c62828';$('nInput').placeholder='Minimal 3 huruf';$('nInput').value='';$('nInput').focus();}
+function alertName(){$('nInput').style.borderColor='#c62828';$('nInput').placeholder='Nama wajib diisi (minimal 3 huruf)';$('nInput').value='';$('nInput').focus();}
 addEventListener('bbname',()=>{pN();if(window.bbRenderProfile&&window.bbSel)window.bbRenderProfile(window.bbSel());});
 $('nInput').onkeydown=e=>{if(e.key==='Enter')$('nSave').click();};
 $('lClose').onclick=()=>$('lmodal').classList.remove('open');$('lmodal').onclick=e=>{if(e.target.id==='lmodal')$('lmodal').classList.remove('open');};
