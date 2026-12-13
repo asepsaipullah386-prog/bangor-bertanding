@@ -49,10 +49,10 @@ Semua 4 game olahraga punya: turnamen 8 peserta + upacara piala, wasit, penonton
 ## Belum selesai / ide berikutnya
 1. Statistik pengunjung: pemilik harus klik **Enable** di tab Analytics Vercel (script `/_vercel/insights/script.js` sudah terpasang).
 2. Room online hanya teruji di simulasi (dua tab, server PeerJS lokal). Perlu dicoba di dua HP asli. Di jaringan seluler ketat bisa gagal tanpa TURN (berbayar).
-3. Anti-curang: poin dihitung server, tapi hasil pertandingan tetap dikirim dari HP, jadi masih bisa dipalsukan dengan batas wajar.
+3. Anti-curang: poin dihitung server. Setiap pertandingan butuh tiket dari `/api/start` (durasi minimal per game), skor dicek sesuai aturan asli (`validResult`), skor Crush dibatasi per detik. Hasil tetap dikirim dari HP, jadi tidak 100% kebal.
 4. Musik & tutorial belum dipasang di Bangor Crush.
 5. Game "Segera hadir": Futsal, Basket, Padel, Run.
-6. Gambar karakter 2D (`p/*.webp`, `p/bad|tt|ten/*.webp`) tidak ikut kostum/toko; hanya karakter 3D.
+6. Foto karakter berkostum: `p/[set/]h-<topi>/<i>.webp` (topi: santa, party, peci, imlek, merahputih). `portraitOf()` di `js/common.js` memilih topi toko untuk karaktermu dan topi tema untuk yang lain. Lawan di room online belum melihat topi toko pemain lain.
 7. Izin resmi Burger Bangor sebelum promosi luas/komersial.
 
 ## Cara menguji (tanpa HP)
@@ -64,4 +64,4 @@ Semua 4 game olahraga punya: turnamen 8 peserta + upacara piala, wasit, penonton
 `bb_profile_v1, bb_name, bb_char, bb_crush_level, bb_shop, bb_tut` (ikut cloud save) · `bb_user, bb_session, bb_admin` (login) · `bb_theme, bb_theme_cache, bb_sound, bb_music, bb_gfx` (pengaturan).
 
 ## Alat
-- `tools/portrait.html` + `tools/render_portraits.py`: membuat ulang foto karakter (`p/*.webp`, juga versi pegang raket `p/bad|tt|ten`). Jalankan di Playwright, set `window.__eq` = `bad`/`tt`/`ten`/kosong lalu panggil `__shot(i)`.
+- `tools/render_hats.py` membuat foto berkostum. `tools/portrait.html` + `tools/render_portraits.py`: membuat ulang foto karakter (`p/*.webp`, juga versi pegang raket `p/bad|tt|ten`). Jalankan di Playwright, set `window.__eq` = `bad`/`tt`/`ten`/kosong lalu panggil `__shot(i)`.
