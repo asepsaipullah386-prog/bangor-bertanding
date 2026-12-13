@@ -11,7 +11,7 @@ export const myName=ci=>getName()||CHARS[ci][0];
 export const portrait=i=>`p/${i}.webp`;
 let ac=null,master=null,noiseBuf=null,murmur=null;
 export let muted=(()=>{try{return JSON.parse(localStorage.getItem('bb_sound'))===false;}catch(e){return false;}})();
-export function setMuted(m){muted=m;try{localStorage.setItem('bb_sound',JSON.stringify(!m));}catch(e){}if(murmur)murmur.gain.value=m?0:.03;if(m&&'speechSynthesis' in window)speechSynthesis.cancel();}
+export function setMuted(m){muted=m;try{localStorage.setItem('bb_sound',JSON.stringify(!m));}catch(e){}if(murmur)murmur.gain.value=m?0:.03;if(m&&'speechSynthesis' in window)speechSynthesis.cancel();if(typeof musicMuteSync==='function')musicMuteSync();}
 export function initAudio(withCrowd){
   if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);
     noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -40,3 +40,25 @@ export function shout(list){if(muted||!('speechSynthesis' in window))return;cons
   try{const u=new SpeechSynthesisUtterance(list[Math.floor(Math.random()*list.length)]);u.lang='id-ID';u.rate=1.15;u.pitch=1.2+Math.random()*.5;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 export const SHOUT_GOOD=['Ayooo!','Mantap!','Gas terus!','Hebat!','Yeaaay!','Keren!'];
 export const SHOUT_SMASH=['Smaaash!','Wuih, keras!','Mantap jiwa!'];
+
+// ---------------- background music (generated, no files) ----------------
+// Two cheerful loops: 'menu' (relaxed) and 'game' (upbeat). Off when sound is muted or music is turned off.
+export let musicOn=(()=>{try{return localStorage.getItem('bb_music')!=='0';}catch(e){return true;}})();
+let mus=null;
+const SONGS={
+  menu:{bpm:96,prog:[[48,55,64,67],[45,52,60,64],[41,48,57,60],[43,50,59,62]],mel:[76,74,72,74,76,76,76,-1,74,74,74,-1,76,79,79,-1]},
+  game:{bpm:128,prog:[[48,55,64,67],[41,48,57,65],[43,50,59,67],[48,55,64,72]],mel:[72,76,79,76,74,77,81,77,71,74,79,74,72,76,84,-1]}};
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function blip(t,f,d,type,v,dest){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.02);}
+export function startMusic(kind='menu'){if(!ac)return;stopMusic();if(!musicOn)return;const S=SONGS[kind]||SONGS.menu;
+  const bus=ac.createGain();bus.gain.value=muted?0:.05;bus.connect(master);const step=60/S.bpm/2;let i=0,next=ac.currentTime+.1;
+  const tick=()=>{while(next<ac.currentTime+.25){const bar=Math.floor(i/8)%S.prog.length,ch=S.prog[bar],pos=i%8;
+      if(pos===0||pos===4)blip(next,hz(ch[0]-12),step*3.5,'triangle',.9,bus);
+      blip(next,hz(ch[1+(pos%3)]),step*.9,'square',.18,bus);
+      const m=S.mel[i%S.mel.length];if(m>0&&i%2===0)blip(next,hz(m),step*1.8,'triangle',.45,bus);
+      if(kind==='game'&&pos%2===0){const s=ac.createBufferSource();s.buffer=noiseBuf;const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=7000;const g=ac.createGain();g.gain.setValueAtTime(.25,next);g.gain.exponentialRampToValueAtTime(.001,next+.05);s.connect(f);f.connect(g);g.connect(bus);s.start(next,Math.random());s.stop(next+.06);}
+      next+=step;i++;}};
+  mus={bus,timer:setInterval(tick,90)};tick();}
+export function stopMusic(){if(!mus)return;clearInterval(mus.timer);const b=mus.bus;try{b.gain.setTargetAtTime(0,ac.currentTime,.1);setTimeout(()=>b.disconnect(),600);}catch(e){}mus=null;}
+export function setMusic(on,kind){musicOn=on;try{localStorage.setItem('bb_music',on?'1':'0');}catch(e){}if(on)startMusic(kind);else stopMusic();}
+export function musicMuteSync(){if(mus)mus.bus.gain.value=muted?0:.05;}
