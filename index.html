@@ -205,9 +205,13 @@ header .wrap{display:flex;align-items:center;gap:10px}
 .best{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent);font-weight:700}.best span{font-weight:800}
 .empty{color:var(--mut);padding:8px 0}
 </style>
+<section class="sec" id="rkSwitch" style="padding-bottom:0"><div class="wrap"><div class="rksw"><button data-m="online" class="sel">Peringkat Online</button><button data-m="offline">Peringkat Offline</button></div>
+  <p class="note" id="rkInfo" style="margin:8px 2px 0"></p></div></section>
+<style>.rksw{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border-radius:16px;padding:6px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.rksw button{min-height:44px;border:0;border-radius:12px;background:transparent;font:800 16px "Baloo 2",system-ui;color:var(--ink);cursor:pointer}.rksw button.sel{background:var(--lime);color:var(--g)}</style>
 <section class="sec" id="peringkat"><div class="wrap two">
+  <div class="panel"><h2>Papan skor di HP ini</h2><div id="ranks"></div><h3 class="disp" style="font-size:20px;margin:14px 0 6px">Rekor per game</h3><div id="bests"></div><p class="note">Menang +100, kalah +20, smash jadi poin +5, menang 11-0 bonus +50, dikali tingkat kesulitan (Mudah 1, Sedang 1,5, Sulit 2). Game skor: 100 skor = 1 poin, hanya skor terbaik per hari. Peringkat mingguan direset tiap Senin. Skor offline hanya tersimpan di HP ini. Rincian poin ada di tab Peringkat Online.</p></div>
   <div class="panel"><h2>Misi harian</h2><div id="missions"></div><p class="note">Misi baru setiap hari pukul 00.00. Hadiah koin otomatis masuk saat misi selesai.</p><div class="lv"><div class="lvtop"><b>Level <span id="lvl2">1</span></b><small id="lvTxt"></small></div><div class="bar"><i id="lvBar" style="width:0"></i></div></div></div>
-  <div class="panel"><h2>Papan skor minggu ini</h2><div id="ranks"></div><h3 class="disp" style="font-size:20px;margin:14px 0 6px">Rekor per game</h3><div id="bests"></div><p class="note">Menang +100, kalah +20, smash jadi poin +5, menang 11-0 bonus +50, dikali tingkat kesulitan (Mudah 1, Sedang 1,5, Sulit 2). Game skor: 100 skor = 1 poin, hanya skor terbaik per hari. Peringkat mingguan direset tiap Senin. Rincian lengkap ada di Peringkat online di bawah.</p></div>
 </div></section>
 <section class="sec" id="toko"><div class="wrap"><div class="panel">
   <h2>Toko Koin</h2>
@@ -416,13 +420,19 @@ $('mOk').onclick=closeModal;$('modal').onclick=e=>{if(e.target.id==='modal')clos
 window.bbRanks=()=>{if(window.bbRenderProfile)window.bbRenderProfile(sel);};
 const _r=renderHero;renderHero=a=>{_r(a);window.bbRanks();};
 // bottom nav: tiap menu jadi halaman terpisah
-const TABS={beranda:['beranda'],game:['game'],peringkat:['peringkat','online'],toko:['toko'],karakter:['karakter']};
+const TABS={beranda:['beranda'],game:['game'],peringkat:['rkSwitch','peringkat','online'],toko:['toko'],karakter:['karakter']};
 const navs=[...document.querySelectorAll('nav.bottom a')];
 const allSecs=[...new Set(Object.values(TABS).flat())].map(id=>document.getElementById(id));
 function showTab(t){if(!TABS[t])t='beranda';
   allSecs.forEach(el=>{el.style.display=TABS[t].includes(el.id)?'':'none';});
   navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+t));
+  if(t==='peringkat')rkApply();
   document.body.dataset.tab=t;scrollTo(0,0);}
+let rkMode='online';try{rkMode=localStorage.getItem('bb_rkmode')||'online';}catch(e){}
+const RK_INFO={online:'Peringkat semua pemain di internet. Mau main pakai Gmail atau sebagai Tamu, poinnya dihitung server.',offline:'Papan skor dan misi harian yang tersimpan di HP ini saja, termasuk saat main tanpa internet.'};
+function rkApply(){document.getElementById('online').style.display=rkMode==='online'?'':'none';document.getElementById('peringkat').style.display=rkMode==='offline'?'':'none';
+  document.querySelectorAll('.rksw button').forEach(b=>b.classList.toggle('sel',b.dataset.m===rkMode));document.getElementById('rkInfo').textContent=RK_INFO[rkMode];}
+document.querySelector('.rksw').onclick=e=>{const b=e.target.closest('button');if(!b)return;rkMode=b.dataset.m;try{localStorage.setItem('bb_rkmode',rkMode);}catch(e){}rkApply();};
 window.bbTab=t=>{if(location.hash==='#'+t)showTab(t);else location.hash=t;};
 addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
 showTab(location.hash.slice(1));
