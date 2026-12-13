@@ -7,7 +7,7 @@
 <script type="module">
 import {shell,drawFood,drawChar,tone,noise,cheer,rr} from './js/arcade.js';
 {
-const G=shell({key:'run',title:'BANGOR RUN',hudItems:[['Jarak','score'],['Koin','coin'],['Terbaik','best']],
+const G=shell({key:'run',title:'BANGOR RUN',hudItems:[['Jarak','score'],['Koin','coin'],['Terbaik','best']],tour:{targets:[450,850,1350],round:10},
   how:'Karaktermu berlari sendiri. <b>Ketuk layar</b> (atau Spasi) untuk melompat, ketuk lagi di udara untuk <b>lompat dua kali</b>. Hindari rintangan, kumpulkan koin. Skor = jarak + koin × 10.',onStart:start});
 const ctx=G.ctx;let run=false,dist=0,coins=0,speed=0,y=0,vy=0,jumps=0,obs=[],cs=[],parts=[],t=0,nextObs=0,nextCoin=0,dead=false,squash=0;
 const ground=()=>G.H*.78,ch=()=>Math.min(G.H*.2,150),X=()=>Math.min(G.W*.22,180);

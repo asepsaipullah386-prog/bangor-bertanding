@@ -7,7 +7,7 @@
 <script type="module">
 import {shell,drawChar,tone,noise,cheer,rr} from './js/arcade.js';
 {
-const G=shell({key:'stack',title:'TUMPUK BURGER',hudItems:[['Lapis','layers'],['Skor','score'],['Terbaik','best']],
+const G=shell({key:'stack',title:'TUMPUK BURGER',hudItems:[['Lapis','layers'],['Skor','score'],['Terbaik','best']],tour:{targets:[150,280,420],round:5},
   how:'Lapisan burger bergerak bolak-balik. <b>Ketuk layar</b> (atau Spasi) untuk menjatuhkannya tepat di atas tumpukan. Bagian yang meleset terpotong. Pas sempurna = bonus dan lapisan melebar lagi.',onStart:start});
 const ctx=G.ctx;
 const KINDS=[{c:'#5a3018',h:22,n:'daging'},{c:'#ffc21a',h:10,n:'keju'},{c:'#5fbf3a',h:12,n:'selada'},{c:'#e8432f',h:12,n:'tomat'},{c:'#5a3018',h:22,n:'daging'},{c:'#f3e6ff',h:10,n:'bawang'}];

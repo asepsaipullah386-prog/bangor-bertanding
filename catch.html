@@ -7,7 +7,7 @@
 <script type="module">
 import {shell,drawFood,drawChar,tone,noise,cheer,rr} from './js/arcade.js';
 {
-const G=shell({key:'catch',title:'TANGKAP MAKANAN',hudItems:[['Skor','score'],['Nyawa','life'],['Terbaik','best']],
+const G=shell({key:'catch',title:'TANGKAP MAKANAN',hudItems:[['Skor','score'],['Nyawa','life'],['Terbaik','best']],tour:{targets:[350,700,1150],round:10},
   how:'Geser jari (atau tombol panah) untuk menggerakkan karaktermu. Tangkap makanan yang jatuh, <b>hindari bom</b>. Bintang emas +50. Tangkap beruntun untuk kombo. Kamu punya 3 nyawa.',onStart:start});
 const ctx=G.ctx;let items=[],parts=[],pops=[],px=0,tx=0,score=0,life=3,combo=0,t=0,spawn=0,run=false,shake=0,hurt=0,happy=0,keys={l:0,r:0};
 const GOOD=[['burger',10],['fries',10],['hotdog',12],['nugget',8],['cola',8],['lemontea',10],['chicken',12]];

@@ -1,5 +1,5 @@
 // Shared shell for the 2D arcade games: canvas, HUD, start & result screens, food drawings
-import {recordArcade,getChar} from './score.js';
+import {recordArcade,recordTrophy,getChar} from './score.js';
 import {CHARS,portrait,initAudio,setMuted,muted,tone,noise,cheer} from './common.js';
 export {tone,noise,cheer,initAudio,CHARS,portrait};
 
@@ -23,18 +23,43 @@ button{font:inherit;border:none;cursor:pointer}
 .small{font-size:14px;opacity:.85;max-width:460px}
 .res{display:grid;gap:4px;font-weight:800;font-size:16px}.res b{color:#ffd21f}
 #toast{position:fixed;left:0;right:0;top:22%;text-align:center;font-family:"Baloo 2";font-weight:800;font-size:clamp(30px,8vw,54px);color:#fff;text-shadow:0 4px 0 #12351f;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;transform:scale(.8);z-index:4}
-#toast.on{opacity:1;transform:scale(1)}`;
+#toast.on{opacity:1;transform:scale(1)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pill{min-height:46px;padding:0 20px;border-radius:24px;border:2px solid #8cc63f;background:transparent;color:#fff;font-weight:800;font-size:15px}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(560px,100%)}
+@media(min-width:700px){.pick{grid-template-columns:repeat(8,minmax(0,1fr));width:min(900px,100%)}}
+.pk{background:rgba(255,255,255,.08);border-radius:12px;padding:4px 2px 6px;color:#fff;font-weight:800;font-size:11px;line-height:1.1;border:3px solid transparent;position:relative}
+.pk img{width:100%;height:64px;object-fit:contain;display:block;filter:none}
+.pk.on{border-color:#8cc63f;background:rgba(140,198,63,.22)}.pk.me{border-color:#ffd21f}
+.pk .n{position:absolute;top:2px;left:4px;background:#8cc63f;color:#12351f;border-radius:8px;padding:0 5px;font-size:11px}.pk.me .n{background:#ffd21f}
+.rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(900px,100%);align-items:center}
+@media(orientation:portrait){.rounds{grid-template-columns:minmax(0,1fr)}}
+.rd h3{font-size:14px;color:#ffd21f;margin-bottom:4px}
+.mt{background:rgba(255,255,255,.08);border-radius:12px;padding:4px 6px;margin-bottom:6px;display:grid;gap:2px}.mt.mine{outline:2px solid #ffd21f}
+.pl{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:6px;font-weight:800;font-size:12px;text-align:left;opacity:.55}
+.pl.w{opacity:1}.pl.me{color:#ffd21f}.pl img{width:32px;height:32px;object-fit:contain;filter:none}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-top:10px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:4px}.pod img{height:min(20vh,140px)}
+.pod .blk{width:min(28vw,130px);border-radius:10px 10px 0 0;display:grid;place-items:center;font-family:"Baloo 2";font-size:42px;color:#fff}
+.cup{width:70px;height:70px;animation:cupb 1s ease-in-out infinite alternate}@keyframes cupb{to{transform:translateY(-8px) rotate(4deg)}}
+.conf{position:fixed;top:-20px;width:10px;height:6px;z-index:11;animation:fall linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}`;
 
-export function shell({key,title,how,hudItems=[['Skor','score'],['Terbaik','best']],onStart}){
+export function shell({key,title,how,hudItems=[['Skor','score'],['Terbaik','best']],onStart,tour=null,unit=''}){
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   const f=document.createElement('link');f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@700;800&display=swap';document.head.appendChild(f);
   const ci=getChar();
   document.body.insertAdjacentHTML('afterbegin',`<canvas id="c"></canvas>
-  <div id="hud" class="hide">${hudItems.map(([l,id])=>`<div class="box">${l}<b id="h_${id}">0</b></div>`).join('')}<div class="sp"></div>
+  <div id="hud" class="hide">${hudItems.map(([l,id])=>`<div class="box">${l}<b id="h_${id}">0</b></div>`).join('')}<div class="box hide" id="oppBox">Skor lawan<b id="h_opp">0</b></div><div class="sp"></div>
   <button class="tb" id="bSnd">${muted?'Suara mati':'Suara'}</button><a class="tb" href="index.html">Keluar</a></div>
   <div id="toast"></div>
   <div class="ov" id="ovS"><h1 class="disp">${title}</h1><img src="${portrait(ci)}" alt=""><div style="font-weight:800">${CHARS[ci][0]}</div>
-    <p class="small">${how}</p><button class="go" id="bGo">MAIN</button><a class="lnk" href="index.html">Kembali ke menu</a></div>
+    <p class="small">${how}</p><div class="row"><button class="go" id="bGo">MAIN</button>${tour?'<button class="go" id="bTour" style="background:#8cc63f;box-shadow:0 4px 0 #5a8a1f">TURNAMEN</button>':''}</div><a class="lnk" href="index.html">Kembali ke menu</a></div>
+  <div class="ov hide" id="ovP"><h1 class="disp">PILIH 8 PESERTA</h1><p class="small">Kamu otomatis ikut. Ketuk karakter untuk memilih 7 lawan, atau tekan Pilih otomatis.</p>
+    <div class="disp" style="font-size:24px"><span id="tcnt">1</span> / 8 peserta</div><div class="pick" id="tgrid"></div>
+    <div class="row"><button class="pill" id="tAuto">Pilih otomatis</button><button class="pill" id="tClear">Kosongkan</button></div><button class="go" id="tGo">MULAI TURNAMEN</button><a class="lnk" href="#" id="tBack">Kembali</a></div>
+  <div class="ov hide" id="ovB"><h1 class="disp">TURNAMEN</h1><div class="rounds" id="brk"></div><p class="small" id="brkTxt"></p><button class="go" id="bNext">Main</button><a class="lnk" href="index.html">Keluar turnamen</a></div>
+  <div class="ov hide" id="ovC"><h1 class="disp" style="color:#ffd21f">JUARA TURNAMEN!</h1><svg class="cup" viewBox="0 0 64 64"><path d="M18 6h28v14a14 14 0 0 1-28 0z" fill="#ffcf33"/><path d="M18 10H8v6a10 10 0 0 0 10 10M46 10h10v6a10 10 0 0 1-10 10" stroke="#ffcf33" stroke-width="4" fill="none"/><rect x="28" y="34" width="8" height="12" fill="#ffcf33"/><rect x="18" y="46" width="28" height="8" rx="2" fill="#7a5228"/></svg>
+    <div class="podium" id="pod"></div><div class="res" id="cR"></div><button class="go" id="cOk">Selesai</button><a class="lnk" href="index.html">Kembali ke menu</a></div>
   <div class="ov hide" id="ovE"><h1 class="disp" id="eT">Selesai!</h1><img src="${portrait(ci)}" alt="" id="eImg"><div class="disp" style="font-size:40px;color:#ffd21f" id="eS"></div>
     <div class="res" id="eR"></div><button class="go" id="bAgain">Main lagi</button><a class="lnk" href="index.html">Kembali ke menu</a></div>`);
   const $=id=>document.getElementById(id);
@@ -49,6 +74,7 @@ export function shell({key,title,how,hudItems=[['Skor','score'],['Terbaik','best
     toast(t,dur=900){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),dur);},
     end(score,extra={},title='Selesai!'){
       const r=recordArcade(key,Math.round(score),ci,extra);
+      if(T){tourResult(Math.round(score),r);return;}
       $('eT').textContent=r.newBest?'Rekor baru!':title;$('eS').textContent=Math.round(score).toLocaleString('id-ID');
       $('eR').innerHTML=`<div>Poin peringkat <b>+${r.points}</b></div><div>Koin <b>+${r.coins}</b></div><div>Skor terbaik hari ini <b>${r.todayBest.toLocaleString('id-ID')}</b></div>`+
         r.missions.map(m=>`<div>Misi selesai: ${m.t} <b>+${m.r} koin</b></div>`).join('')+(r.points===0?'<div style="opacity:.75;font-size:13px">Poin hanya bertambah kalau skor hari ini lebih tinggi dari sebelumnya.</div>':'');
@@ -56,7 +82,45 @@ export function shell({key,title,how,hudItems=[['Skor','score'],['Terbaik','best
     best:0};
   try{const p=JSON.parse(localStorage.getItem('bb_profile_v1'));api.best=(p&&p.best&&p.best[key])||0;}catch(e){}
   const go=()=>{initAudio(true);$('ovS').classList.add('hide');$('ovE').classList.add('hide');$('hud').classList.remove('hide');api.set('best',api.best);onStart();};
-  $('bGo').onclick=go;$('bAgain').onclick=go;
+  api.inTour=()=>!!T;
+  $('bGo').onclick=()=>{T=null;$('oppBox').classList.add('hide');go();};$('bAgain').onclick=()=>{if(T){$('ovE').classList.add('hide');showBracket();}else go();};
+  // ===== tournament (8 players, beat the opponent's score each round) =====
+  let T=null,tsel=[];const R=['Perempat Final','Semifinal','Final'];
+  const strength=i=>{const s=CHARS[i][1];return s[0]+s[1]+s[2];};
+  const oppScore=(i,r)=>Math.round(tour.targets[r]*(.82+strength(i)/55)*(.9+Math.random()*.2)/ (tour.round||1))*(tour.round||1);
+  function renderPick(){$('tgrid').innerHTML=[...Array(16).keys()].map(i=>{const k=tsel.indexOf(i);return `<button class="pk${k>=0?' on':''}${i===ci?' me':''}" data-i="${i}">${k>=0?`<span class="n">${i===ci?'Kamu':k+1}</span>`:''}<img src="${portrait(i)}" alt="">${CHARS[i][0]}</button>`;}).join('');
+    $('tcnt').textContent=tsel.length;$('tGo').style.opacity=tsel.length===8?1:.5;}
+  if(tour){$('bTour').onclick=()=>{initAudio(true);tsel=[ci];renderPick();$('ovS').classList.add('hide');$('ovE').classList.add('hide');$('ovP').classList.remove('hide');};
+    $('tgrid').onclick=e=>{const b=e.target.closest('.pk');if(!b)return;const i=+b.dataset.i;if(i===ci)return;const k=tsel.indexOf(i);if(k>=0)tsel.splice(k,1);else if(tsel.length<8)tsel.push(i);tone(500+tsel.length*60,.05,'triangle',.06);renderPick();};
+    $('tAuto').onclick=()=>{const pool=[...Array(16).keys()].filter(i=>!tsel.includes(i));while(tsel.length<8)tsel.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);renderPick();};
+    $('tClear').onclick=()=>{tsel=[ci];renderPick();};
+    $('tBack').onclick=e=>{e.preventDefault();$('ovP').classList.add('hide');$('ovS').classList.remove('hide');};
+    $('tGo').onclick=()=>{if(tsel.length!==8)return;const pl=[ci,...tsel.slice(1).sort(()=>Math.random()-.5)];
+      T={round:0,alive:true,rounds:[[[0,1],[2,3],[4,5],[6,7]].map(([a,b])=>({a:pl[a],b:pl[b],w:null,sa:null,sb:null}))]};$('ovP').classList.add('hide');showBracket();};
+    $('bNext').onclick=()=>{const m=myMatch();const opp=m.a===ci?m.b:m.a;m.target=m.target||oppScore(opp,T.round);$('ovB').classList.add('hide');$('oppBox').classList.remove('hide');api.set('opp',m.target);
+      api.oppTarget=m.target;go();api.toast(R[T.round]+': kalahkan '+m.target.toLocaleString('id-ID')+unit,1600);};
+    $('cOk').onclick=()=>{$('ovC').classList.add('hide');T=null;$('ovS').classList.remove('hide');};}
+  function myMatch(r=T.round){return T.rounds[r]&&T.rounds[r].find(m=>m.a===ci||m.b===ci);}
+  function simMatch(m,r){const sa=oppScore(m.a,r),sb=oppScore(m.b,r);m.sa=sa;m.sb=sb;m.w=sa>=sb?m.a:m.b;}
+  function advance(){const r=T.rounds.length-1;const ws=T.rounds[r].map(m=>m.w);if(ws.length<2)return;const n=[];for(let i=0;i<ws.length;i+=2)n.push({a:ws[i],b:ws[i+1],w:null,sa:null,sb:null});T.rounds.push(n);}
+  function finishRound(){const r=T.round;T.rounds[r].forEach(m=>{if(m.w==null)simMatch(m,r);});if(r<2)advance();}
+  function simulateRest(){while(true){const r=T.rounds.length-1;T.rounds[r].forEach(m=>{if(m.w==null)simMatch(m,r);});if(T.rounds[r].length>1)advance();else break;}return T.rounds[T.rounds.length-1][0].w;}
+  function showBracket(txt){const row=(c,m,sc)=>c==null?`<div class="pl"><span></span><span>?</span><span></span></div>`:`<div class="pl${m.w===c||m.w==null?' w':''}${c===ci?' me':''}"><img src="${portrait(c)}" alt=""><span>${c===ci?'Kamu ('+CHARS[c][0]+')':CHARS[c][0]}</span><span>${sc!=null?sc.toLocaleString('id-ID'):''}</span></div>`;
+    $('brk').innerHTML=[0,1,2].map(r=>{const ms=T.rounds[r]||Array(r===1?2:1).fill({a:null,b:null});return `<div class="rd"><h3>${R[r]}</h3>${ms.map(m=>`<div class="mt${(m.a===ci||m.b===ci)&&m.w==null&&T.alive?' mine':''}">${row(m.a,m,m.sa)}${row(m.b,m,m.sb)}</div>`).join('')}</div>`;}).join('')+
+      `<div style="grid-column:1/-1;color:#ffd21f;font-weight:800">Juara mendapat piala, +250 poin dan +150 koin</div>`;
+    const m=T.alive&&myMatch();$('brkTxt').textContent=txt||(m?`Lawanmu: ${CHARS[m.a===ci?m.b:m.a][0]}. Dapatkan skor lebih tinggi dari lawan untuk lolos.`:'');
+    $('bNext').style.display=T.alive?'':'none';$('ovB').classList.remove('hide');$('hud').classList.add('hide');}
+  function tourResult(score,r){const m=myMatch();const opp=m.a===ci?m.b:m.a;const win=score>=m.target;
+    if(m.a===ci){m.sa=score;m.sb=m.target;}else{m.sb=score;m.sa=m.target;}m.w=win?ci:opp;finishRound();$('hud').classList.add('hide');
+    if(win&&T.round<2){T.round++;const nm=myMatch();cheer(.8,1.5);showBracket(`Menang! ${score.toLocaleString('id-ID')} vs ${m.target.toLocaleString('id-ID')}${unit}. Lanjut ke ${R[T.round]} melawan ${CHARS[nm.a===ci?nm.b:nm.a][0]}.`);return;}
+    if(win){const tr=recordTrophy(key,ci);ceremony(score,r,tr,opp);T=null;return;}
+    T.alive=false;const champ=simulateRest();showBracket(`Kalah ${score.toLocaleString('id-ID')} vs ${m.target.toLocaleString('id-ID')}${unit} di ${R[T.round]}. Juara turnamen: ${CHARS[champ][0]}.`);
+    const b=document.createElement('button');b.className='go';b.textContent='Coba lagi';b.onclick=()=>{$('ovB').classList.add('hide');b.remove();$('ovS').classList.remove('hide');T=null;};$('ovB').insertBefore(b,$('ovB').lastElementChild);}
+  function ceremony(score,r,tr,second){const third=T.rounds[1].map(m=>m.a===m.w?m.b:m.a).find(x=>x!==second&&x!==ci);
+    $('pod').innerHTML=[[second,'#9aa4ad',90,2],[ci,'#c9a227',130,1],[third,'#b06b2a',60,3]].map(([c,col,h,n])=>`<div class="pod"><img src="${portrait(c)}" alt=""><div class="blk" style="height:${h}px;background:${col}">${n}</div></div>`).join('');
+    $('cR').innerHTML=`<div>Piala ke-<b>${tr.count}</b> untuk game ini</div><div>Skor final <b>${score.toLocaleString('id-ID')}</b></div><div>Poin peringkat <b>+${r.points+tr.points}</b> · Koin <b>+${r.coins+tr.coins}</b></div>`;
+    $('ovC').classList.remove('hide');cheer(1.3,3);setTimeout(()=>cheer(1.1,2.5),2200);
+    for(let i=0;i<120;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=['#e8432f','#ffd21f','#8cc63f','#2a6fd1','#fff'][i%5];d.style.animationDuration=(2+Math.random()*3)+'s';d.style.animationDelay=Math.random()*2+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),7000);}}
   fit();
   return api;
 }
