@@ -38,7 +38,7 @@ function recordMatch(game,res){const p=load();
   p.best[game]=Math.max(p.best[game]||0,Math.round(pts));
   const done=[...progress(p,'play',1),...progress(p,'smash',res.smashes||0)];
   if(res.win)done.push(...progress(p,{tt:'win_tt',badminton:'win_badminton',tennis:'win_tennis',fight:'win_fight'}[game]||'none',1));
-  save(p);return {points:Math.round(pts),coins:Math.round(pts/4),missions:done,profile:p};}
+  save(p);sync({game,kind:'match',win:!!res.win,score:(res.myScore??'')+'-'+(res.oppScore??'')});return {points:Math.round(pts),coins:Math.round(pts/4),missions:done,profile:p};}
 // Arcade games: only the best score of the day counts. extra: mission values
 function recordArcade(game,score,charIdx,extra={}){const p=load();
   const prev=p.day.best[game]||0;let pts=0;
@@ -47,9 +47,14 @@ function recordArcade(game,score,charIdx,extra={}){const p=load();
   const newBest=score>(p.best[game]||0);p.best[game]=Math.max(p.best[game]||0,score);
   const done=[...progress(p,'play',1)];
   for(const [id,v] of Object.entries(extra)){const def=MISSION_POOL.find(x=>x.id===id);if(def)done.push(...progress(p,id,v,!!def.max));}
-  save(p);return {points:pts,coins:Math.max(1,Math.round(score/200)),newBest,todayBest:p.day.best[game],missions:done,profile:p};}
+  save(p);sync({game,kind:'arcade',win:false,score:String(score)});return {points:pts,coins:Math.max(1,Math.round(score/200)),newBest,todayBest:p.day.best[game],missions:done,profile:p};}
 function recordTrophy(game,charIdx){const p=load();p.trophies=p.trophies||{};p.trophies[game]=(p.trophies[game]||0)+1;
-  addPoints(p,250,charIdx);p.coins+=150;save(p);return {count:p.trophies[game],points:250,coins:150};}
+  addPoints(p,250,charIdx);p.coins+=150;save(p);sync(null);return {count:p.trophies[game],points:250,coins:150};}
 function getChar(){try{return Math.max(0,Math.min(15,JSON.parse(localStorage.getItem('bb_char'))|0));}catch(e){return 0;}}
 const SOON_GAMES=['catch','run','stack','snake'];
-export {SOON_GAMES,load,save,levelOf,recordMatch,recordArcade,recordTrophy,GAMES,MISSION_POOL,getChar,weekId};
+// Online sync: when the player is signed in with Google, send a summary to the server
+function sync(event){let s=null,nm='';try{s=localStorage.getItem('bb_session');nm=localStorage.getItem('bb_name')||'';}catch(e){}if(!s)return;
+  const p=load();const body={profile:{name:nm,char:getChar(),total:Math.round(p.total||0),level:levelOf(p.total||0).level,coins:p.coins|0,weekPoints:Math.round(p.week.points||0),wins:p.wins|0,trophies:p.trophies||{},best:p.best||{}},event};
+  try{fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s},body:JSON.stringify(body),keepalive:true})
+    .then(r=>{if(r.status===401)try{localStorage.removeItem('bb_session');}catch(e){}}).catch(()=>{});}catch(e){}}
+export {sync,SOON_GAMES,load,save,levelOf,recordMatch,recordArcade,recordTrophy,GAMES,MISSION_POOL,getChar,weekId};

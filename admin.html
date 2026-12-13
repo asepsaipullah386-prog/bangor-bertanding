@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Dashboard Pemilik · Bangor Bertanding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 Nunito,system-ui,sans-serif;background:#f6f9ef;color:#12351f;padding-bottom:30px}
+header{background:#12351f;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h1{font:800 20px "Baloo 2";flex:1;line-height:1.1}header h1 b{color:#8cc63f}
+header a{color:#fff;font-weight:800;text-decoration:none;background:rgba(255,255,255,.14);border-radius:14px;padding:4px 12px;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.card{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 4px 14px rgba(18,53,31,.08)}
+.card small{display:block;color:#4d6b55;font-weight:800;font-size:12px}.card b{font:800 28px "Baloo 2"}
+h2{font:800 22px "Baloo 2";margin:14px 0 8px}
+.bars{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 4px 14px rgba(18,53,31,.08)}
+.bar{display:grid;grid-template-columns:110px 1fr 50px;gap:8px;align-items:center;font-weight:800;font-size:13px;margin:5px 0}
+.bar i{display:block;height:12px;border-radius:8px;background:linear-gradient(90deg,#8cc63f,#ffd21f)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tools input,.tools select{min-height:42px;border-radius:12px;border:2px solid #cfe6c2;padding:0 12px;font:inherit;font-weight:800;color:#12351f;background:#fff}
+.tools input{flex:1;min-width:180px}
+.pl{background:#fff;border-radius:16px;padding:12px;box-shadow:0 4px 14px rgba(18,53,31,.08);margin-bottom:10px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px}
+.pl img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#e8f2df}
+.pl .nm{font-weight:800;font-size:16px;line-height:1.2;overflow-wrap:anywhere}.pl .em{color:#4d6b55;font-size:13px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{background:#e8f2df;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:800}
+.chip.y{background:#fff1b3}.chip.g{background:#d5efbf}
+.msg{background:#fff;border-radius:16px;padding:20px;text-align:center;box-shadow:0 4px 14px rgba(18,53,31,.08)}
+.msg p{margin:8px 0 14px;color:#4d6b55}
+#gbtn{display:flex;justify-content:center;min-height:44px}
+.note{color:#4d6b55;font-size:13px;margin-top:8px}
+.lnk{display:inline-block;margin-top:6px;background:#ffd21f;color:#12351f;font-weight:800;border-radius:14px;padding:8px 14px;text-decoration:none}
+</style></head>
+<body>
+<header><h1>Dashboard <b>Pemilik</b></h1><a href="index.html">Kembali ke game</a></header>
+<main>
+  <div id="gate" class="msg"><h2>Khusus pemilik</h2><p id="gateTxt">Masuk dengan Gmail pemilik untuk melihat siapa saja yang main.</p><div id="gbtn"></div></div>
+  <div id="dash" style="display:none">
+    <div class="cards" id="cards"></div>
+    <h2>Game paling sering dimainkan</h2>
+    <div class="bars" id="bars"></div>
+    <h2>Statistik pengunjung</h2>
+    <div class="bars"><p class="note" style="margin:0">Jumlah pengunjung (termasuk yang tidak login), asal negara, dan jenis perangkat ada di Vercel Analytics.</p><a class="lnk" href="https://vercel.com/sawahku/bangor-bertanding/analytics" target="_blank" rel="noopener">Buka statistik pengunjung</a></div>
+    <h2>Daftar pemain (<span id="cnt">0</span>)</h2>
+    <div class="tools"><input id="q" placeholder="Cari nama atau email"><select id="sort"><option value="lastSeen">Terakhir main</option><option value="firstSeen">Baru daftar</option><option value="plays">Paling sering main</option><option value="total">Poin tertinggi</option></select></div>
+    <div id="list"></div>
+    <p class="note">Data terkirim setiap pemain yang sudah masuk dengan Gmail selesai bermain. Pemain yang belum login hanya tercatat di statistik pengunjung.</p>
+  </div>
+</main>
+<script type="module">
+import {GOOGLE_CLIENT_ID} from './js/config.js';
+import {CHARS} from './js/common.js';
+const $=id=>document.getElementById(id);
+const GN={badminton:'Bulu Tangkis',tt:'Tenis Meja',tennis:'Tenis',fight:'Fight',crush:'Bangor Crush',catch:'Tangkap Makanan',run:'Bangor Run',stack:'Tumpuk Burger',snake:'Snake'};
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('id-ID');
+const when=t=>{if(!t)return '-';const d=(Date.now()-t)/1000;if(d<60)return 'baru saja';if(d<3600)return Math.floor(d/60)+' menit lalu';if(d<86400)return Math.floor(d/3600)+' jam lalu';if(d<86400*7)return Math.floor(d/86400)+' hari lalu';return new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});};
+let data=null;
+function gate(t){$('gate').style.display='';$('dash').style.display='none';if(t)$('gateTxt').textContent=t;showButton();}
+async function load(){let s=null;try{s=localStorage.getItem('bb_session');}catch(e){}
+  if(!s)return gate();
+  const r=await fetch('/api/admin',{headers:{Authorization:'Bearer '+s}});
+  if(r.status===403||r.status===401){return gate('Akun ini bukan pemilik, atau sesi sudah habis. Masuk dengan asepsaipullah386@gmail.com.');}
+  if(!r.ok)return gate('Server belum bisa dihubungi. Coba lagi sebentar.');
+  data=await r.json();$('gate').style.display='none';$('dash').style.display='';render();}
+function render(){const s=data.summary;
+  $('cards').innerHTML=[['Pemain terdaftar',s.players],['Aktif 24 jam',s.active24h],['Aktif 7 hari',s.active7d],['Pemain baru hari ini',s.newToday],['Total permainan',s.totalPlays]].map(([a,b])=>`<div class="card"><small>${a}</small><b>${fmt(b)}</b></div>`).join('');
+  const pe=Object.entries(s.plays||{}).sort((a,b)=>b[1]-a[1]);const mx=pe.length?pe[0][1]:1;
+  $('bars').innerHTML=pe.length?pe.map(([g,n])=>`<div class="bar"><span>${esc(GN[g]||g)}</span><i style="width:${Math.max(4,n/mx*100)}%"></i><span>${fmt(n)}</span></div>`).join(''):'<p class="note" style="margin:0">Belum ada permainan tercatat.</p>';
+  const q=$('q').value.trim().toLowerCase(),k=$('sort').value;
+  const ps=data.players.filter(p=>!q||(p.name+' '+p.googleName+' '+p.email).toLowerCase().includes(q)).sort((a,b)=>(b[k]||0)-(a[k]||0));
+  $('cnt').textContent=ps.length;
+  $('list').innerHTML=ps.map(p=>{const fav=Object.entries(p.games).sort((a,b)=>b[1]-a[1])[0];const tr=Object.values(p.trophies).reduce((a,b)=>a+b,0);
+    return `<div class="pl"><img src="${p.picture?esc(p.picture):'p/'+(p.char|0)+'.webp'}" alt="" referrerpolicy="no-referrer"><div>
+    <div class="nm">${esc(p.name||p.googleName||'Pemain')}${p.name&&p.googleName&&p.name!==p.googleName?` <span class="em">(${esc(p.googleName)})</span>`:''}</div>
+    <div class="em">${esc(p.email)}</div>
+    <div class="chips"><span class="chip g">Terakhir main ${when(p.lastSeen)}</span><span class="chip">Daftar ${when(p.firstSeen)}</span><span class="chip">${fmt(p.plays)}x main</span>
+    ${fav?`<span class="chip">Favorit: ${esc(GN[fav[0]]||fav[0])}</span>`:''}<span class="chip y">Level ${p.level} · ${fmt(p.total)} poin</span><span class="chip">Minggu ini ${fmt(p.week)}</span>
+    ${tr?`<span class="chip y">${tr} piala</span>`:''}<span class="chip">Karakter: ${esc((CHARS[p.char]||CHARS[0])[0])}</span>
+    ${p.lastResult?`<span class="chip">Terakhir: ${esc(GN[p.lastResult.game]||p.lastResult.game)} ${p.lastResult.win?'menang':'main'} ${esc(p.lastResult.score)}</span>`:''}</div></div></div>`;}).join('')||'<p class="note">Belum ada pemain yang cocok.</p>';}
+$('q').oninput=()=>data&&render();$('sort').onchange=()=>data&&render();
+let shown=false;
+function showButton(){if(shown||!GOOGLE_CLIENT_ID)return;shown=true;const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+  sc.onload=()=>{google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:async r=>{
+      const x=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:r.credential})});
+      if(!x.ok)return gate('Login gagal, coba lagi.');const j=await x.json();
+      try{localStorage.setItem('bb_session',j.session);localStorage.setItem('bb_admin',j.admin?'1':'');
+        localStorage.setItem('bb_user',JSON.stringify({name:j.name,given_name:(j.name||'').split(' ')[0],email:j.email,picture:j.picture}));}catch(e){}
+      load();}});
+    google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with'});};
+  document.head.appendChild(sc);}
+load();setInterval(()=>{if(data&&document.visibilityState==='visible')load();},60000);
+</script>
+</body></html>
