@@ -139,7 +139,9 @@ button{font:inherit;border:none;cursor:pointer}
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const portrait=i=>`p/tt/${i}.webp`;
-import {DEFS,buildChar,pose,blend,apply,fxTick} from './js/chars.js';
+import {applyLook,equipped} from './js/shop.js';
+import {showTutorial,TUT} from './js/tutorial.js';
+import {setCostume,DEFS,buildChar,pose,blend,apply,fxTick} from './js/chars.js';
 import {recordMatch,recordTrophy,getChar} from './js/score.js';
 import {Room,packPose} from './js/room.js';
 import {CHARS,portrait as portrait0,LOW_GFX,startMusic,stopMusic,setMusic,musicOn,initAudio,setMuted,muted,sndHit,sndSwish,cheer,groan,shout,SHOUT_GOOD,SHOUT_SMASH,myName,tone,noise} from './js/common.js';
@@ -294,7 +296,7 @@ function makePlayer(ci,side){const J=cache[ci+'_'+side]||(cache[ci+'_'+side]=bui
   return{J,ci,side,x:0,z:side*4.2,y:0,vy:0,tx:0,tz:side*4.2,vx:0,vz:0,swing:0,swingDur:.48,shot:'lob',hitDone:false,cur:pose('idle',0),celebrate:0,sad:0,
     speed:3.4+st[0]*.24,power:st[1],control:st[2],runT:0,cool:0};}
 let P,C; // P = player (side +1, near camera), C = cpu (side -1)
-function setPlayers(){Object.values(cache).forEach(J=>{J.root.visible=false;J.racket.visible=false;if(J.paddle)J.paddle.visible=true;});P=makePlayer(myIdx,1);C=makePlayer(opIdx,-1);}
+function setPlayers(){Object.values(cache).forEach(J=>{J.root.visible=false;J.racket.visible=false;if(J.paddle)J.paddle.visible=true;});P=makePlayer(myIdx,1);C=makePlayer(opIdx,-1);applyLook(P.J,setCostume);}
 
 // ===================== physics =====================
 const G=9.8;const S={p:new THREE.Vector3(),v:new THREE.Vector3(),held:true,last:0,inPlay:false};
@@ -349,7 +351,7 @@ function resetRally(){
   S.held=true;S.inPlay=false;S.serving=false;S.sb=0;S.netTouch=false;S.last=0;S.bounces=0;rally=0;state='serve';serveT=0;trailPts=[];updateBoard();
   $('hint').textContent=server===1?'Giliranmu servis: PUSH = servis pendek, DRIVE = servis panjang':'';}
 let mode='quick',tour=null;
-function startMatch(){setTimeout(()=>startMusic('game'),300);smashes=0;const f0=Math.random()<.5?1:-1;
+function startMatch(){trail.material.color.set(equipped('trail')||'#ffffff');setTimeout(()=>startMusic('game'),300);smashes=0;const f0=Math.random()<.5?1:-1;
   if(mode==='tour'){const mm=myMatch(tour.round);opIdx=mm.a===myIdx?mm.b:mm.a;diff=tour.diffs[tour.round];M=newM(tour.targets[tour.round],f0);}else M=newM(FMT[fmt],f0);server=f0;
   setPlayers();$('brk').classList.add('hide');trophyG.visible=false;podium.visible=false;conf.visible=false;resetRally();
   if(mode==='tour')msg(['Perempat Final','Semifinal','FINAL'][tour.round],1.6);
@@ -567,6 +569,7 @@ function guestUpdate(dt){
   updateCrowd(T,dt);updateUmpire(dt,T);crowdClaps(dt);}
 $('bMus').textContent=musicOn?'Musik':'Musik mati';$('bMus').onclick=()=>{initAudio(true);setMusic(!musicOn,'game');$('bMus').textContent=musicOn?'Musik':'Musik mati';};
 showStart();setPlayers();
+setTimeout(()=>{if(!new URLSearchParams(location.search).get('room'))showTutorial('tt',TUT.tt);},4700);
 
 // ===================== AI & movement =====================
 function moveToward(pl,dt){

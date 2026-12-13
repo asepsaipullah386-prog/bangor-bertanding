@@ -205,6 +205,17 @@ header .wrap{display:flex;align-items:center;gap:10px}
   <div class="panel"><h2>Misi harian</h2><div id="missions"></div><p class="note">Misi baru setiap hari pukul 00.00. Hadiah koin otomatis masuk saat misi selesai.</p><div class="lv"><div class="lvtop"><b>Level <span id="lvl2">1</span></b><small id="lvTxt"></small></div><div class="bar"><i id="lvBar" style="width:0"></i></div></div></div>
   <div class="panel"><h2>Papan skor minggu ini</h2><div id="ranks"></div><h3 class="disp" style="font-size:20px;margin:14px 0 6px">Rekor per game</h3><div id="bests"></div><p class="note">Menang +100, kalah +20, smash jadi poin +5, menang 11-0 bonus +50, dikali tingkat kesulitan (Mudah 1, Sedang 1,5, Sulit 2). Game skor: 100 skor = 1 poin, hanya skor terbaik per hari. Peringkat mingguan direset tiap Senin. Rincian lengkap ada di Peringkat online di bawah.</p></div>
 </div></section>
+<section class="sec" id="toko"><div class="wrap"><div class="panel">
+  <h2>Toko Koin</h2>
+  <p class="note" style="margin-bottom:8px">Belanjakan koin dari bermain. Barang yang dibeli dipakai karaktermu di game 3D. Koinmu: <b id="shopCoins">0</b></p>
+  <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px" id="shopTabs"></div>
+  <div id="shopList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
+  <p class="note" id="shopMsg" style="min-height:1.2em;margin-top:8px"></p>
+</div></div></section>
+<style>.shopc{background:var(--card);border:2px solid color-mix(in srgb,var(--ink) 10%,transparent);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.shopc .sw{height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px}
+.shopc b{font-size:15px;line-height:1.2}.shopc .pr{font-weight:800;color:var(--g)}.shopc button{min-height:38px;border-radius:12px;border:0;font-weight:800;cursor:pointer;background:var(--yel);color:#12351f}
+.shopc button.own{background:var(--lime)}.shopc button.on{background:transparent;border:2px solid var(--lime);color:var(--g)}</style>
 <section class="sec" id="online"><div class="wrap"><div class="panel">
   <h2>Peringkat online</h2>
   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px"><button class="chip ontab sel" data-t="week">Mingguan</button><button class="chip ontab" data-t="all">Global</button><a class="chip" id="adminLink" href="admin.html" style="display:none;background:#ffd21f;color:#12351f;text-decoration:none">Dashboard pemilik</a></div>
@@ -248,11 +259,11 @@ header .wrap{display:flex;align-items:center;gap:10px}
 </div></section>
 
 <style>
-nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--g);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--g);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav.bottom a{color:#cfe6c2;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;padding:6px 0;border-radius:12px;min-height:48px}
 nav.bottom a.on{color:var(--g);background:var(--lime)}
 nav.bottom svg{width:22px;height:22px}
-@media(min-width:900px){nav.bottom{left:50%;right:auto;bottom:14px;transform:translateX(-50%);width:520px;border-radius:22px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.25)}body{padding-bottom:90px}}
+@media(min-width:900px){nav.bottom{left:50%;right:auto;bottom:14px;transform:translateX(-50%);width:600px;border-radius:22px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.25)}body{padding-bottom:90px}}
 @media(max-height:500px) and (orientation:landscape){nav.bottom a{min-height:38px;padding:2px 0;font-size:11px;flex-direction:row;justify-content:center;gap:6px}nav.bottom svg{width:18px;height:18px}body{padding-bottom:56px}.who p{display:none}.who h1{font-size:30px}.stats{margin:6px 0 10px}.btn{min-height:42px}.hero .wrap{padding-top:6px;padding-bottom:50px}.stage{height:calc(100vh - 160px);min-height:170px}}
 .modal{position:fixed;inset:0;z-index:40;background:rgba(6,20,12,.65);display:none;align-items:flex-end;justify-content:center}
 .modal.open{display:flex}
@@ -269,6 +280,7 @@ nav.bottom svg{width:22px;height:22px}
   <a href="#beranda" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Beranda</a>
   <a href="#game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/></svg>Game</a>
   <a href="#peringkat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Peringkat</a>
+  <a href="#toko"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16l-1.5 12a2 2 0 0 1-2 1.8h-9a2 2 0 0 1-2-1.8z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Toko</a>
   <a href="#karakter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Karakter</a>
 </nav>
 <div class="modal" id="lmodal" role="dialog" aria-modal="true"><div class="sheet">
@@ -410,7 +422,8 @@ renderHero(false);
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {DEFS,buildChar,pose,blend,apply,fxTick} from './js/chars.js';
+import {setCostume,DEFS,buildChar,pose,blend,apply,fxTick} from './js/chars.js';
+import {applyLook} from './js/shop.js';
 import {load,levelOf,GAMES,MISSION_POOL,SOON_GAMES} from './js/score.js';
 {
 const NAMES=['Si Jelata','Si Juragan','Si Ningrat','Si Sultan','Si BBQ','Si Fish','Si Pitik','Si Pitik Fire','Si Garlic','Si Hotdog','Si Kentang','Si Nugget','Lemon Tea','Si Hampers','Si Grill Box','Si Crazy Bucket'];
@@ -439,7 +452,7 @@ if(renderer){
   const cam=new THREE.PerspectiveCamera(30,1,.1,50);
   const cache={};let J=null,ci=-1,T=0,cur=null,visible=true,pop=0;
   function set(i){if(i===ci)return;ci=i;if(J)J.root.visible=false;
-    J=cache[i]||(cache[i]=buildChar(DEFS[i]));J.racket.visible=false;if(!J.root.parent)scene.add(J.root);J.root.visible=true;J.root.rotation.y=-.3;J.root.scale.setScalar(1);cur=pose('sig',0,i);T=0;pop=1;resetFit();fit();}
+    J=cache[i]||(cache[i]=buildChar(DEFS[i]));J.racket.visible=false;applyLook(J,setCostume);if(!J.root.parent)scene.add(J.root);J.root.visible=true;J.root.rotation.y=-.3;J.root.scale.setScalar(1);cur=pose('sig',0,i);T=0;pop=1;resetFit();fit();}
   const box=new THREE.Box3(),fitBox=new THREE.Box3(),tmpC=new THREE.Vector3(),tmpS=new THREE.Vector3();let camD=null,camC=new THREE.Vector3(0,.9,0);
   function resetFit(){fitBox.makeEmpty();camD=null;}
   function fit(){const r=stage.getBoundingClientRect();if(!r.width)return;renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}
@@ -584,6 +597,26 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('setInstall
 $('setInstall').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice;}catch(e){}dp=null;$('setInstall').style.display='none';};
 // menu music starts on the first tap (browsers block sound before that)
 let started=false;addEventListener('pointerdown',()=>{if(started)return;started=true;initAudio(false);startMusic('menu');},{capture:true});
+</script>
+
+<script type="module">
+import {SHOP,TYPES,shopState,buy,equip} from './js/shop.js';
+import {load} from './js/score.js';
+const $=id=>document.getElementById(id);let tab='hat';
+const ICON={hat:'🎩',racket:'🏸',trail:'✨'};
+function draw(){const st=shopState(),coins=load().coins|0;$('shopCoins').textContent=coins.toLocaleString('id-ID');
+  $('shopTabs').innerHTML=Object.entries(TYPES).map(([k,n])=>`<button class="chip ontab${k===tab?' sel':''}" data-t="${k}">${n}</button>`).join('');
+  const eqId=st.eq[tab];
+  $('shopList').innerHTML=`<div class="shopc"><div class="sw" style="background:#e8f2df">—</div><b>${tab==='hat'?'Ikuti tema':'Bawaan'}</b><span class="note">Gratis</span><button class="${!eqId?'on':'own'}" data-eq="">${!eqId?'Dipakai':'Pakai'}</button></div>`+
+    SHOP.filter(i=>i.type===tab).map(i=>{const own=st.owned.includes(i.id),on=eqId===i.id;const sw=i.type==='hat'?`<div class="sw" style="background:#fff3c4">${ICON.hat}</div>`:`<div class="sw" style="background:${i.v};color:#fff">${ICON[i.type]}</div>`;
+      return `<div class="shopc">${sw}<b>${i.n}</b><span class="pr">${own?'Sudah dimiliki':i.price+' koin'}</span><button class="${on?'on':own?'own':''}" data-id="${i.id}">${on?'Dipakai':own?'Pakai':'Beli'}</button></div>`;}).join('');}
+$('shopTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;draw();};
+$('shopList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.eq!==undefined){equip(null,tab);$('shopMsg').textContent='Kembali ke bawaan.';}
+  else{const id=b.dataset.id;const st=shopState();if(st.owned.includes(id)){equip(id,tab);$('shopMsg').textContent='Dipakai! Terlihat saat main.';}
+    else{const r=buy(id);$('shopMsg').textContent=r.ok?'Berhasil dibeli dan langsung dipakai!':r.why;if(r.ok){const c=document.getElementById('coins');if(c)c.textContent=r.coins;import('./js/score.js').then(m=>m.sync(null));}}}
+  draw();};
+draw();
 </script>
 </body>
 </html>

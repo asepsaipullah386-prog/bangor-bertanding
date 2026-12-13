@@ -396,4 +396,6 @@ function apply(J,P,t){
   // racket swing motion blur hint
 }
 
-export {DEFS,buildChar,pose,blend,apply,fxTick,SIG_NAMES,M,mesh,grp,noiseTex,lerp,clamp};
+// swap the hat on one character (used for the player's own hat bought in the shop)
+function setCostume(J,kind){if(J.costume&&J.costume.parent)J.costume.parent.remove(J.costume);J.costume=null;if(kind)addCostume(J,J.def,kind);}
+export {setCostume,DEFS,buildChar,pose,blend,apply,fxTick,SIG_NAMES,M,mesh,grp,noiseTex,lerp,clamp};

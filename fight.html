@@ -102,7 +102,9 @@ button{font:inherit;border:none;cursor:pointer}
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {DEFS,buildChar,pose,blend,apply,fxTick,SIG_NAMES} from './js/chars.js';
+import {applyLook,equipped} from './js/shop.js';
+import {showTutorial,TUT} from './js/tutorial.js';
+import {setCostume,DEFS,buildChar,pose,blend,apply,fxTick,SIG_NAMES} from './js/chars.js';
 import {recordMatch,recordTrophy,getChar,load,save} from './js/score.js';
 import {Room,packPose} from './js/room.js';
 import {CHARS,portrait,LOW_GFX,startMusic,stopMusic,setMusic,musicOn,myName,initAudio,setMuted,muted,cheer,groan,shout,tone,noise} from './js/common.js';
@@ -223,7 +225,7 @@ const cache={};
 function makeF(ci,side){const key=ci+'_'+side;const J=cache[key]||(cache[key]=buildChar(DEFS[ci]));J.racket.visible=false;J.root.visible=true;if(!J.root.parent)scene.add(J.root);
   const st=CHARS[ci][1];return{J,ci,side,x:side*2.2,y:0,vx:0,vy:0,face:-side,hp:100,meter:0,act:null,actT:0,hit:0,stun:0,freeze:0,block:false,crouch:false,cur:pose('idle',0),wins:0,
     speed:2.2+st[0]*.18,power:st[1],control:st[2],combo:0,ko:false,runT:0,ultiCount:0};}
-let P,C;function setFighters(){Object.values(cache).forEach(J=>J.root.visible=false);P=makeF(myIdx,-1);C=makeF(opIdx,1);}
+let P,C;function setFighters(){Object.values(cache).forEach(J=>J.root.visible=false);P=makeF(myIdx,-1);C=makeF(opIdx,1);applyLook(P.J,setCostume);}
 // ================== effects ==================
 const fx=[];const sparkGeo=new THREE.SphereGeometry(.06,8,6);
 function spark(pos,col,n=10,sp=4){for(let i=0;i<n;i++){const m=new THREE.Mesh(sparkGeo,new THREE.MeshBasicMaterial({color:col}));m.position.copy(pos);scene.add(m);
@@ -475,6 +477,7 @@ function guestUpdate(dt){
   if(keys.u&&!lastU)room.send({t:'act',a:'jump'});lastU=keys.u;keys.u=0;}
 $('bMus').textContent=musicOn?'Musik':'Musik mati';$('bMus').onclick=()=>{initAudio(true);setMusic(!musicOn,'game');$('bMus').textContent=musicOn?'Musik':'Musik mati';};
 showStart();setFighters();
+setTimeout(()=>{if(!new URLSearchParams(location.search).get('room'))showTutorial('fight',TUT.fight);},4700);
 let last=performance.now();
 window.__f={get state(){return state;},P:()=>P,C:()=>C,attack,ulti,keys,setMeter:v=>{P.meter=v;},_champ:()=>{mode='tour';const o=[...Array(16).keys()].filter(i=>i!==myIdx).slice(0,7);tsel=[myIdx,...o];tour={round:2,alive:true,rounds:[[{a:myIdx,b:o[0],w:myIdx,sc:'2-0'}],[{a:myIdx,b:o[1],w:myIdx,sc:'2-1'}],[{a:myIdx,b:o[2],w:null,sc:''}]]};startMatch();P.wins=2;endMatch();}};
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);updateCamera(dt);renderer.render(scene,camera);}
