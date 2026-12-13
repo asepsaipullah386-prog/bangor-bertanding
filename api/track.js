@@ -1,5 +1,5 @@
-// POST {session, profile, event} -> updates the signed-in player's record
-import {readSession,bearer,loadPlayer,savePlayer,clean,num,weekId,send} from './_lib.js';
+// POST {profile, event, save} -> updates the signed-in player's record. Ranking points are computed here, not trusted from the phone.
+import {readSession,bearer,loadPlayer,savePlayer,storeSave,applyEvent,clean,num,send} from './_lib.js';
 const GAMES=['badminton','tt','tennis','fight','crush','catch','run','stack','snake'];
 export default async function handler(req,res){
   if(req.method!=='POST')return send(res,405,{error:'POST only'});
@@ -8,10 +8,16 @@ export default async function handler(req,res){
   const rec=(await loadPlayer(s.sub))||{sub:s.sub,email:s.email,firstSeen:now,plays:0,games:{},logins:1};
   if(p.name!==undefined)rec.displayName=clean(p.name,16);
   if(p.char!==undefined)rec.char=num(p.char,15);
-  rec.total=num(p.total);rec.level=num(p.level,999);rec.coins=num(p.coins);
-  rec.weekId=weekId();rec.weekPoints=num(p.weekPoints);
-  rec.wins=num(p.wins);rec.trophies={};for(const g of GAMES)if(p.trophies&&p.trophies[g])rec.trophies[g]=num(p.trophies[g],9999);
+  rec.level=num(p.level,999);rec.coins=num(p.coins);
   rec.best={};for(const g of GAMES)if(p.best&&p.best[g])rec.best[g]=num(p.best[g]);
-  if(e&&GAMES.includes(e.game)){rec.plays=(rec.plays||0)+1;rec.games=rec.games||{};rec.games[e.game]=(rec.games[e.game]||0)+1;
-    rec.lastGame=e.game;rec.lastResult={game:e.game,win:!!e.win,score:clean(e.score,20),at:now};}
-  rec.lastSeen=now;await savePlayer(s.sub,rec);send(res,200,{ok:true});}
+  let result=null;
+  if(e&&GAMES.includes(e.game)){
+    result=applyEvent(rec,{game:e.game,kind:String(e.kind||''),win:!!e.win,smashes:e.smashes,oppScore:e.oppScore,diff:e.diff,score:e.score},now);
+    if(e.kind!=='trophy'){rec.plays=(rec.plays||0)+1;rec.games=rec.games||{};rec.games[e.game]=(rec.games[e.game]||0)+1;
+      rec.lastGame=e.game;rec.lastResult={game:e.game,win:!!e.win,score:clean(e.label,20),at:now,points:result.points,why:result.why||''};}
+  }
+  rec.lastSeen=now;
+  const jobs=[savePlayer(s.sub,rec)];
+  const sv=b.save;if(sv&&typeof sv==='object'){const txt=JSON.stringify(sv);if(txt.length<60000)jobs.push(storeSave(s.sub,{at:now,data:sv}));}
+  await Promise.all(jobs);
+  const S=rec.srv||{total:0,week:0};send(res,200,{ok:true,points:result?result.points:0,why:result&&result.why||'',total:S.total,week:S.week});}

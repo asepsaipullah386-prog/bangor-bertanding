@@ -42,3 +42,39 @@ export function weekId(d=new Date()){const t=new Date(Date.UTC(d.getUTCFullYear(
 export const clean=(s,n=40)=>String(s==null?'':s).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,n);
 export const num=(v,max=1e9)=>{const x=Math.floor(Number(v));return Number.isFinite(x)?Math.max(0,Math.min(max,x)):0;};
 export function send(res,code,obj,cache){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control',cache||'no-store');res.status(code).send(JSON.stringify(obj));}
+
+// ---- cloud save (full local progress, per player) ----
+const savePath=sub=>'saves/'+pid(sub)+'.json';
+export async function loadSave(sub){
+  const p=savePath(sub);const {blobs}=await list({prefix:p,limit:1});const b=blobs.find(x=>x.pathname===p);if(!b)return null;
+  const r=await fetch(b.url+'?v='+new Date(b.uploadedAt).getTime());return r.ok?r.json():null;}
+export async function storeSave(sub,data){
+  await put(savePath(sub),JSON.stringify(data),{access:'public',addRandomSuffix:false,allowOverwrite:true,contentType:'application/json',cacheControlMaxAge:60});}
+
+// ---- server-side points (anti-cheat): the ranking only trusts what the server computes ----
+const MULT=[1,1.5,2];
+const MIN_GAP={badminton:40,tt:30,tennis:40,fight:25,crush:30};   // seconds between two results of the same game
+export function today(d=new Date()){return new Date(d.getTime()+7*3600e3).toISOString().slice(0,10);} // WIB date
+export function applyEvent(rec,e,now=Date.now()){
+  const S=rec.srv=rec.srv||{total:0,week:0,weekId:weekId(),wins:0,trophies:{},lastAt:{},winsLog:{},day:{date:today(),n:0,best:{}}};
+  if(S.weekId!==weekId()){S.weekId=weekId();S.week=0;}
+  if(S.day.date!==today()){S.day={date:today(),n:0,best:{}};}
+  const g=e.game,kind=e.kind;if(!MIN_GAP[g])return {points:0,why:'game'};
+  const last=S.lastAt[g+':'+kind]||0;
+  if(kind!=='trophy'&&now-last<MIN_GAP[g]*1000)return {points:0,why:'terlalu cepat'};
+  if(S.day.n>=80)return {points:0,why:'batas harian'};
+  let pts=0;
+  if(kind==='match'&&g!=='crush'){
+    const win=!!e.win,sm=Math.min(num(e.smashes,999),40),opp=num(e.oppScore,999),d=Math.min(num(e.diff,9),2);
+    pts=Math.round(((win?100:20)+5*(g==='fight'?0:sm)+(win&&opp===0?50:0))*MULT[d]);
+    if(win){S.wins++;(S.winsLog[g]=S.winsLog[g]||[]).push(now);S.winsLog[g]=S.winsLog[g].filter(t=>now-t<3*3600e3).slice(-10);}
+  }else if(kind==='arcade'&&g==='crush'){
+    const sc=Math.min(num(e.score),100000);const prev=S.day.best[g]||0;
+    if(sc>prev){pts=Math.floor(sc/100)-Math.floor(prev/100);S.day.best[g]=sc;}
+  }else if(kind==='trophy'){
+    // a trophy needs at least 3 recent wins in that game since the previous trophy
+    const since=S.lastAt[g+':trophy']||0;const wins=(S.winsLog[g]||[]).filter(t=>t>since);
+    if(wins.length<3)return {points:0,why:'piala tidak sah'};
+    pts=250;S.trophies[g]=(S.trophies[g]||0)+1;
+  }else return {points:0,why:'jenis'};
+  S.lastAt[g+':'+kind]=now;S.day.n++;S.total+=pts;S.week+=pts;return {points:pts};}

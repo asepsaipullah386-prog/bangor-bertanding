@@ -465,7 +465,8 @@ function paint(){const u=get();const b=$('login');
   window.bbUser=u;if(window.bbRenderProfile&&window.bbSel)window.bbRenderProfile(window.bbSel());}
 async function serverLogin(cred){try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:cred})});
   if(!r.ok)return;const j=await r.json();localStorage.setItem('bb_session',j.session);localStorage.setItem('bb_admin',j.admin?'1':'');
-  const {sync}=await import('./js/score.js');sync(null);window.bbAdminLink&&window.bbAdminLink();window.bbOnline&&window.bbOnline();}catch(e){}}
+  const {sync,mergeCloud}=await import('./js/score.js');const pulled=mergeCloud(j.save);await sync(null);window.bbAdminLink&&window.bbAdminLink();window.bbOnline&&window.bbOnline();
+  if(pulled)location.reload();}catch(e){}}
 function decode(jwt){const b=jwt.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(atob(b).split('').map(c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join('')));}
 let gisReady=false;
 function loadGIS(){if(gisReady||!GOOGLE_CLIENT_ID)return Promise.resolve(gisReady);return new Promise(res=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
