@@ -18,7 +18,7 @@ button{font:inherit;border:none;cursor:pointer}
 .board{background:rgba(6,20,12,.72);border-radius:14px;padding:6px 12px;display:grid;grid-template-columns:auto auto;gap:0 14px;align-items:center;font-weight:800;font-size:14px}
 .board .s{font-family:"Baloo 2";font-size:22px;text-align:right}
 .board .s b{font-weight:800}.board .s i{font-style:normal;opacity:.7;font-size:16px;margin-right:8px;background:rgba(255,255,255,.15);border-radius:6px;padding:0 6px}.board .sv::after{content:" ●";color:#ffd21f;font-size:12px}
-.board>span:not(.s){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+.board>span:not(.s){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;min-width:4.5em}
 .board .me{color:#8cc63f}.board .op{color:#ff8a65}
 .board .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffd21f;margin-left:6px;visibility:hidden}
 .sp{flex:1}
@@ -78,6 +78,7 @@ button{font:inherit;border:none;cursor:pointer}
 </style>
 </head>
 <body>
+<script src="js/loading.js"></script>
 <canvas id="c"></canvas>
 <div id="hud" class="hide">
   <div class="board"><span id="nMe" class="me"></span><span class="s me" id="sMe">0</span><span id="nOp" class="op"></span><span class="s op" id="sOp">0</span></div>
