@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bangor Bertanding</title>
+<meta name="description" content="Bangor Bertanding: kumpulan game seru dengan karakter 3D menu burger. Main Bulu Tangkis, Tenis Meja, Tenis, Fight, dan Bangor Crush. Gratis, langsung di browser HP.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bangor-bertanding.vercel.app/">
+<meta property="og:title" content="Bangor Bertanding - Ayo main bareng!">
+<meta property="og:description" content="Kumpulan game seru dengan karakter 3D menu burger: Bulu Tangkis, Tenis Meja, Tenis, Fight, dan Bangor Crush. Gratis, langsung main di HP.">
+<meta property="og:image" content="https://bangor-bertanding.vercel.app/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://bangor-bertanding.vercel.app/og.png">
+<meta name="theme-color" content="#12351f">
 <meta name="claude:search" content="Halaman utama game Bangor Bertanding: pilih karakter 3D bertema menu burger lalu pilih game seperti bulu tangkis, tenis meja, puzzle cocok-tiga, tangkap makanan, lari dan tumpuk burger. Ada misi harian dan papan skor contoh. Tampilan hijau cerah bergaya game mobile.">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,6 +55,7 @@ header .wrap{display:flex;align-items:center;gap:10px}
   <div class="pill" title="Piala"><svg viewBox="0 0 24 24" width="16" height="16" fill="#ffd21f"><path d="M7 3h10v5a5 5 0 0 1-10 0z"/><path d="M5 4H3v2a4 4 0 0 0 4 4M19 4h2v2a4 4 0 0 1-4 4" stroke="#ffd21f" stroke-width="2" fill="none"/><rect x="10.5" y="12" width="3" height="5"/><rect x="7" y="17" width="10" height="3" rx="1"/></svg><span id="trophies">0</span></div>
   <div class="pill" title="Level">Lv <span id="lvl">1</span></div>
   <button class="login" id="login"><span id="loginTxt">Masuk</span></button>
+  <button class="icon-btn" id="share" aria-label="Bagikan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
   <button class="icon-btn" id="snd" aria-label="Suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
 </div></header>
 <div class="tbar"><div class="wrap"><span class="gr" id="tGreet">Tema otomatis mengikuti hari besar</span><button id="tPick">Tema: <span id="tName">Otomatis</span> ▾</button></div></div>
@@ -106,6 +117,7 @@ header .wrap{display:flex;align-items:center;gap:10px}
     <div class="cta">
       <button class="btn main" id="playNow">Main sekarang</button>
       <button class="btn ghost" id="openPick">Ganti karakter</button>
+      <button class="btn ghost" id="share2">Bagikan</button>
     </div>
   </div>
 </div></section>
@@ -250,6 +262,17 @@ nav.bottom svg{width:22px;height:22px}
   <p>Otomatis: tema dan kostum karakter berganti sendiri saat Natal, Tahun Baru, Imlek, Ramadan, Idul Fitri, Idul Adha, dan 17 Agustus.</p>
   <div class="tlist" id="tList"></div>
   <button class="btn main" id="tClose">Tutup</button>
+</div></div>
+<div class="modal" id="smodal" role="dialog" aria-modal="true"><div class="sheet">
+  <h3>Bagikan game</h3>
+  <p>Ajak teman main Bangor Bertanding!</p>
+  <input id="sLink" readonly value="https://bangor-bertanding.vercel.app" style="width:100%;min-height:46px;border-radius:14px;border:2px solid #8cc63f;padding:0 12px;font-weight:800;color:#12351f;margin-bottom:10px">
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
+    <a class="btn main" id="sWa" target="_blank" rel="noopener" style="justify-content:center;background:#25d366;color:#fff;text-decoration:none">WhatsApp</a>
+    <a class="btn main" id="sFb" target="_blank" rel="noopener" style="justify-content:center;background:#1877f2;color:#fff;text-decoration:none">Facebook</a>
+    <button class="btn main" id="sCopy" style="justify-content:center">Salin link</button>
+  </div>
+  <button class="btn ghost" id="sClose" style="width:100%;justify-content:center;background:#eee;color:#12351f">Tutup</button>
 </div></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet">
   <img id="mImg" alt="">
@@ -477,6 +500,18 @@ if(kind){size();addEventListener('resize',size);const N={snow:60,confetti:50,lan
     if(kind==='stars'||kind==='ketupat'){g.fillStyle='#ffe27a';g.beginPath();g.arc(W-40,34,16,0,7);g.fill();g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--g');g.beginPath();g.arc(W-33,29,14,0,7);g.fill();}
     for(const p of parts){p.y+=p.vy*dt;p.x+=(p.vx+Math.sin(t+p.t)*8)*dt;p.a+=p.va*dt;
       if(p.y>H+30||p.y<-40){Object.assign(p,spawn(false));}draw(p,t);}})(last);}
+</script>
+
+<script>
+(function(){const $=id=>document.getElementById(id);const URL_='https://bangor-bertanding.vercel.app';
+  const TXT='Ayo main Bangor Bertanding! Game seru karakter menu burger: Bulu Tangkis, Tenis Meja, Tenis, Fight, dan Bangor Crush. Main gratis di sini:';
+  $('sWa').href='https://wa.me/?text='+encodeURIComponent(TXT+' '+URL_);
+  $('sFb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(URL_);
+  const open=()=>$('smodal').classList.add('open'),close=()=>$('smodal').classList.remove('open');
+  async function share(){if(navigator.share){try{await navigator.share({title:'Bangor Bertanding',text:TXT,url:URL_});return;}catch(e){if(e&&e.name==='AbortError')return;}}open();}
+  $('share').onclick=share;$('share2').onclick=share;$('sClose').onclick=close;$('smodal').onclick=e=>{if(e.target.id==='smodal')close();};
+  $('sCopy').onclick=async()=>{try{await navigator.clipboard.writeText(URL_);}catch(e){$('sLink').select();document.execCommand&&document.execCommand('copy');}$('sCopy').textContent='Tersalin!';setTimeout(()=>$('sCopy').textContent='Salin link',1500);};
+})();
 </script>
 </body>
 </html>
