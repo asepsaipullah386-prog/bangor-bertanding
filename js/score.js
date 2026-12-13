@@ -38,7 +38,7 @@ function recordMatch(game,res){const p=load();
   p.best[game]=Math.max(p.best[game]||0,Math.round(pts));
   const done=[...progress(p,'play',1),...progress(p,'smash',res.smashes||0)];
   if(res.win)done.push(...progress(p,{tt:'win_tt',badminton:'win_badminton',tennis:'win_tennis',fight:'win_fight'}[game]||'none',1));
-  save(p);sync({game,kind:'match',win:!!res.win,myScore:res.myScore,oppScore:res.oppScore,smashes:res.smashes||0,diff:res.diff||0,label:(res.myScore??'')+'-'+(res.oppScore??'')});return {points:Math.round(pts),coins:Math.round(pts/4),missions:done,profile:p};}
+  save(p);sync({game,kind:'match',win:!!res.win,myScore:res.myScore,oppScore:res.oppScore,smashes:res.smashes||0,diff:res.diff||0,sets:res.sets||null,tk:takeTicket(game),label:res.sets?res.sets.map(x=>x.join('-')).join(' '):(res.myScore??'')+'-'+(res.oppScore??'')});return {points:Math.round(pts),coins:Math.round(pts/4),missions:done,profile:p};}
 // Arcade games: only the best score of the day counts. extra: mission values
 function recordArcade(game,score,charIdx,extra={}){const p=load();
   const prev=p.day.best[game]||0;let pts=0;
@@ -47,7 +47,7 @@ function recordArcade(game,score,charIdx,extra={}){const p=load();
   const newBest=score>(p.best[game]||0);p.best[game]=Math.max(p.best[game]||0,score);
   const done=[...progress(p,'play',1)];
   for(const [id,v] of Object.entries(extra)){const def=MISSION_POOL.find(x=>x.id===id);if(def)done.push(...progress(p,id,v,!!def.max));}
-  save(p);sync({game,kind:'arcade',win:false,score,label:String(score)});return {points:pts,coins:Math.max(1,Math.round(score/200)),newBest,todayBest:p.day.best[game],missions:done,profile:p};}
+  save(p);sync({game,kind:'arcade',win:false,score,tk:takeTicket(game),label:String(score)});return {points:pts,coins:Math.max(1,Math.round(score/200)),newBest,todayBest:p.day.best[game],missions:done,profile:p};}
 function recordTrophy(game,charIdx){const p=load();p.trophies=p.trophies||{};p.trophies[game]=(p.trophies[game]||0)+1;
   addPoints(p,250,charIdx);p.coins+=150;save(p);sync({game,kind:'trophy'});return {count:p.trophies[game],points:250,coins:150};}
 function getChar(){try{return Math.max(0,Math.min(15,JSON.parse(localStorage.getItem('bb_char'))|0));}catch(e){return 0;}}
@@ -60,9 +60,14 @@ function applyCloud(d){try{for(const k of SAVE_KEYS)if(typeof d[k]==='string')lo
 function mergeCloud(save){if(!save||!save.data)return false;let cl=0,lc=0;
   try{cl=(JSON.parse(save.data.bb_profile_v1||'{}').total)||0;}catch(e){}lc=load().total||0;
   if(cl>lc){applyCloud(save.data);return true;}return false;}
+// a match ticket from the server is needed for ranking points (anti-cheat): ask for one when a match starts
+const TIX={};
+function startTicket(game){let s=null;try{s=localStorage.getItem('bb_session');}catch(e){}if(!s)return;TIX[game]=null;
+  try{fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s},body:JSON.stringify({game})}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ticket)TIX[game]=j.ticket;}).catch(()=>{});}catch(e){}}
+function takeTicket(game){const t=TIX[game]||null;TIX[game]=null;return t;}
 let lastPush=0;
 function sync(event){let s=null,nm='';try{s=localStorage.getItem('bb_session');nm=localStorage.getItem('bb_name')||'';}catch(e){}if(!s)return Promise.resolve(null);
   const p=load();const body={profile:{name:nm,char:getChar(),level:levelOf(p.total||0).level,coins:p.coins|0,best:p.best||{}},event,save:cloudData()};lastPush=Date.now();
   try{return fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s},body:JSON.stringify(body),keepalive:true})
     .then(r=>{if(r.status===401){try{localStorage.removeItem('bb_session');}catch(e){}return null;}return r.ok?r.json():null;}).catch(()=>null);}catch(e){return Promise.resolve(null);}}
-export {sync,mergeCloud,cloudData,SOON_GAMES,load,save,levelOf,recordMatch,recordArcade,recordTrophy,GAMES,MISSION_POOL,getChar,weekId};
+export {startTicket,sync,mergeCloud,cloudData,SOON_GAMES,load,save,levelOf,recordMatch,recordArcade,recordTrophy,GAMES,MISSION_POOL,getChar,weekId};

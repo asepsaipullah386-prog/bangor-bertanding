@@ -12,7 +12,7 @@ export default async function handler(req,res){
   rec.best={};for(const g of GAMES)if(p.best&&p.best[g])rec.best[g]=num(p.best[g]);
   let result=null;
   if(e&&GAMES.includes(e.game)){
-    result=applyEvent(rec,{game:e.game,kind:String(e.kind||''),win:!!e.win,smashes:e.smashes,oppScore:e.oppScore,diff:e.diff,score:e.score},now);
+    result=applyEvent(rec,{game:e.game,kind:String(e.kind||''),win:!!e.win,smashes:e.smashes,oppScore:e.oppScore,diff:e.diff,score:e.score,sets:e.sets,tk:e.tk},now);
     if(e.kind!=='trophy'){rec.plays=(rec.plays||0)+1;rec.games=rec.games||{};rec.games[e.game]=(rec.games[e.game]||0)+1;
       rec.lastGame=e.game;rec.lastResult={game:e.game,win:!!e.win,score:clean(e.label,20),at:now,points:result.points,why:result.why||''};}
   }

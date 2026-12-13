@@ -1,5 +1,5 @@
 // Shared shell for the 2D arcade games: canvas, HUD, start & result screens, food drawings
-import {recordArcade,recordTrophy,getChar} from './score.js';
+import {startTicket,recordArcade,recordTrophy,getChar} from './score.js';
 import {CHARS,portrait,myName,initAudio,setMuted,muted,tone,noise,cheer} from './common.js';
 export {tone,noise,cheer,initAudio,CHARS,portrait};
 
@@ -81,7 +81,7 @@ export function shell({key,title,how,hudItems=[['Skor','score'],['Terbaik','best
       $('ovE').classList.remove('hide');$('hud').classList.add('hide');if(r.newBest)cheer(1,2);api.best=Math.max(api.best,score);},
     best:0};
   try{const p=JSON.parse(localStorage.getItem('bb_profile_v1'));api.best=(p&&p.best&&p.best[key])||0;}catch(e){}
-  const go=()=>{initAudio(true);$('ovS').classList.add('hide');$('ovE').classList.add('hide');$('hud').classList.remove('hide');api.set('best',api.best);onStart();};
+  const go=()=>{initAudio(true);startTicket(key);$('ovS').classList.add('hide');$('ovE').classList.add('hide');$('hud').classList.remove('hide');api.set('best',api.best);onStart();};
   api.inTour=()=>!!T;
   $('bGo').onclick=()=>{T=null;$('oppBox').classList.add('hide');go();};$('bAgain').onclick=()=>{if(T){$('ovE').classList.add('hide');showBracket();}else go();};
   // ===== tournament (8 players, beat the opponent's score each round) =====
