@@ -29,6 +29,7 @@ h1,h2,h3,.disp{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05}
 button{font:inherit;cursor:pointer;border:none}
 button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.tamu{font-size:.7em;font-weight:700;background:#eee;color:#555;border-radius:6px;padding:1px 6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -223,7 +224,7 @@ header .wrap{display:flex;align-items:center;gap:10px}
   <h2>Peringkat online</h2>
   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px"><button class="chip ontab sel" data-t="week">Mingguan</button><button class="chip ontab" data-t="all">Global</button><a class="chip" id="adminLink" href="admin.html" style="display:none;background:#ffd21f;color:#12351f;text-decoration:none">Dashboard pemilik</a></div>
   <div id="onRanks"><p class="note">Memuat peringkat...</p></div>
-  <p class="note" id="onNote">Masuk dengan Gmail supaya skormu ikut tampil di peringkat online.</p>
+  <p class="note" id="onNote">Tanpa Gmail kamu tetap masuk peringkat sebagai Tamu. Masuk Gmail supaya progres aman saat ganti HP.</p>
   <details class="pts" open><summary>Cara dapat poin peringkat</summary>
     <p class="note" style="margin:4px 0 8px"><b>Mingguan</b>: poin yang dikumpulkan minggu ini, mulai dari 0 lagi setiap Senin pukul 00.00. <b>Global</b>: total semua poin sejak pertama main, tidak pernah direset.</p>
     <table class="ptab">
@@ -288,7 +289,7 @@ nav.bottom svg{width:22px;height:22px}
 </nav>
 <div class="modal" id="lmodal" role="dialog" aria-modal="true"><div class="sheet">
   <h3>Masuk dengan Google</h3>
-  <p id="lText">Masuk memakai akun Gmail supaya namamu tampil di papan skor dan progresmu tersimpan.</p>
+  <p id="lText">Masuk dengan Gmail supaya progresmu tersimpan aman dan poin Tamu-mu pindah ke akun ini.</p>
   <div id="gbtn" style="display:flex;justify-content:center;min-height:44px;margin-bottom:12px"></div>
   <button class="btn ghost" id="lOut" style="width:100%;justify-content:center;background:#eee;color:#12351f;margin-bottom:8px">Keluar dari akun</button>
   <button class="btn main" id="lClose">Tutup</button>
@@ -497,8 +498,8 @@ function paint(){const u=get();const b=$('login');
   b.innerHTML=u?`<img src="${encodeURI(u.picture||'')}" alt="" referrerpolicy="no-referrer"><span id="loginTxt"></span>`:G+'<span id="loginTxt">Masuk</span>';
   $('loginTxt').textContent=u?(u.given_name||u.name||'Akun'):'Masuk';$('lOut').style.display=u?'':'none';
   window.bbUser=u;if(window.bbRenderProfile&&window.bbSel)window.bbRenderProfile(window.bbSel());}
-async function serverLogin(cred){try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:cred})});
-  if(!r.ok)return;const j=await r.json();localStorage.setItem('bb_session',j.session);localStorage.setItem('bb_admin',j.admin?'1':'');
+async function serverLogin(cred){try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:cred,guest:localStorage.getItem('bb_gsess')||''})});
+  if(!r.ok)return;const j=await r.json();localStorage.setItem('bb_session',j.session);if(j.merged)localStorage.removeItem('bb_gsess');localStorage.setItem('bb_admin',j.admin?'1':'');
   const {sync,mergeCloud}=await import('./js/score.js');const pulled=mergeCloud(j.save);await sync(null);window.bbAdminLink&&window.bbAdminLink();window.bbOnline&&window.bbOnline();
   if(pulled)location.reload();}catch(e){}}
 function decode(jwt){const b=jwt.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(atob(b).split('').map(c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join('')));}
@@ -509,7 +510,7 @@ function loadGIS(){if(gisReady||!GOOGLE_CLIENT_ID)return Promise.resolve(gisRead
 $('login').onclick=async()=>{$('lmodal').classList.add('open');const u=get();
   if(u){$('lText').textContent=`Masuk sebagai ${u.name||''} (${u.email||''}).`;$('gbtn').innerHTML='';return;}
   if(!GOOGLE_CLIENT_ID){$('lText').textContent='Login Google belum diaktifkan oleh pembuat game. Untuk sementara skor tetap tersimpan di perangkat ini.';$('gbtn').innerHTML='';return;}
-  $('lText').textContent='Masuk memakai akun Gmail supaya namamu tampil di papan skor dan progresmu tersimpan.';
+  $('lText').textContent='Masuk dengan Gmail supaya progresmu tersimpan aman dan poin Tamu-mu pindah ke akun ini.';
   const ok=await loadGIS();if(ok){$('gbtn').innerHTML='';google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'id'});}
   else $('lText').textContent='Login Google tidak bisa dimuat di sini. Buka game lewat link resminya (bangor-bertanding.vercel.app).';};
 $('lOut').onclick=()=>{set(null);try{localStorage.removeItem('bb_session');localStorage.removeItem('bb_admin');}catch(e){}window.bbAdminLink&&window.bbAdminLink();try{google.accounts.id.disableAutoSelect();}catch(e){}paint();$('lmodal').classList.remove('open');};
@@ -585,9 +586,9 @@ if(kind){size();addEventListener('resize',size);const N={snow:60,confetti:50,lan
   const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=n=>Number(n||0).toLocaleString('id-ID');
   function draw(){if(!data)return;const rows=tab==='week'?data.week:data.all;
-    if(!rows.length){$('onRanks').innerHTML='<p class="note">Belum ada pemain online. Jadilah yang pertama: masuk dengan Gmail lalu main!</p>';return;}
-    $('onRanks').innerHTML=rows.slice(0,20).map((r,i)=>`<div class="rank"><span class="n">${i+1}</span><img src="${r.picture?esc(r.picture):'p/'+(r.char|0)+'.webp'}" alt="" referrerpolicy="no-referrer" style="border-radius:50%"><div><b>${esc(r.name)}</b><small>Level ${r.level}${r.trophies?' · '+r.trophies+' piala':''}</small></div><span class="pt">${fmt(tab==='week'?r.week:r.total)}</span></div>`).join('');}
-  async function load(){try{const r=await fetch('/api/leaderboard');if(!r.ok)throw 0;data=await r.json();draw();$('onNote').textContent=(data.players?data.players+' pemain terdaftar. ':'')+'Masuk dengan Gmail supaya skormu ikut tampil.';}
+    if(!rows.length){$('onRanks').innerHTML='<p class="note">Belum ada pemain online. Jadilah yang pertama: main sekarang!</p>';return;}
+    $('onRanks').innerHTML=rows.slice(0,20).map((r,i)=>`<div class="rank"><span class="n">${i+1}</span><img src="${r.picture?esc(r.picture):'p/'+(r.char|0)+'.webp'}" alt="" referrerpolicy="no-referrer" style="border-radius:50%"><div><b>${esc(r.name)}</b>${r.guest?' <span class="tamu">Tamu</span>':''}<small>Level ${r.level}${r.trophies?' · '+r.trophies+' piala':''}</small></div><span class="pt">${fmt(tab==='week'?r.week:r.total)}</span></div>`).join('');}
+  async function load(){try{const r=await fetch('/api/leaderboard');if(!r.ok)throw 0;data=await r.json();draw();$('onNote').textContent=(data.players?data.players+' pemain'+(data.guests?' ('+data.guests+' tamu)':'')+'. ':'')+'Tanpa Gmail tetap masuk peringkat sebagai Tamu. Masuk Gmail supaya progres aman saat ganti HP.';}
     catch(e){$('onRanks').innerHTML='<p class="note">Peringkat online belum bisa dimuat.</p>';}}
   document.querySelectorAll('.ontab').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.ontab').forEach(x=>x.classList.toggle('sel',x===b));draw();});
   window.bbOnline=load;window.bbAdminLink=()=>{let a='';try{a=localStorage.getItem('bb_admin');}catch(e){}$('adminLink').style.display=a?'':'none';};

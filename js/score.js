@@ -61,13 +61,21 @@ function mergeCloud(save){if(!save||!save.data)return false;let cl=0,lc=0;
   try{cl=(JSON.parse(save.data.bb_profile_v1||'{}').total)||0;}catch(e){}lc=load().total||0;
   if(cl>lc){applyCloud(save.data);return true;}return false;}
 // a match ticket from the server is needed for ranking points (anti-cheat): ask for one when a match starts
+// players without Gmail get a guest session so they still appear in the ranking (as "Tamu")
+let guestP=null;
+function session(){try{return localStorage.getItem('bb_session')||localStorage.getItem('bb_gsess');}catch(e){return null;}}
+function ensureSession(){const s=session();if(s)return Promise.resolve(s);if(guestP)return guestP;
+  let nm='';try{nm=localStorage.getItem('bb_name')||'';}catch(e){}
+  guestP=fetch('/api/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm})}).then(r=>r.ok?r.json():null)
+    .then(j=>{guestP=null;if(!j||!j.session)return null;try{localStorage.setItem('bb_gsess',j.session);}catch(e){}return j.session;}).catch(()=>{guestP=null;return null;});
+  return guestP;}
 const TIX={};
-function startTicket(game){let s=null;try{s=localStorage.getItem('bb_session');}catch(e){}if(!s)return;TIX[game]=null;
-  try{fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s},body:JSON.stringify({game})}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ticket)TIX[game]=j.ticket;}).catch(()=>{});}catch(e){}}
+function startTicket(game){TIX[game]=null;ensureSession().then(s=>{if(!s)return;
+  try{fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s},body:JSON.stringify({game})}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ticket)TIX[game]=j.ticket;}).catch(()=>{});}catch(e){}});}
 function takeTicket(game){const t=TIX[game]||null;TIX[game]=null;return t;}
 let lastPush=0;
-function sync(event){let s=null,nm='';try{s=localStorage.getItem('bb_session');nm=localStorage.getItem('bb_name')||'';}catch(e){}if(!s)return Promise.resolve(null);
+function sync(event){const s=session();if(!s)return event?ensureSession().then(x=>x?sync(event):null):Promise.resolve(null);let nm='';try{nm=localStorage.getItem('bb_name')||'';}catch(e){}
   const p=load();const body={profile:{name:nm,char:getChar(),level:levelOf(p.total||0).level,coins:p.coins|0,best:p.best||{}},event,save:cloudData()};lastPush=Date.now();
   try{return fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s},body:JSON.stringify(body),keepalive:true})
-    .then(r=>{if(r.status===401){try{localStorage.removeItem('bb_session');}catch(e){}return null;}return r.ok?r.json():null;}).catch(()=>null);}catch(e){return Promise.resolve(null);}}
-export {startTicket,sync,mergeCloud,cloudData,SOON_GAMES,load,save,levelOf,recordMatch,recordArcade,recordTrophy,GAMES,MISSION_POOL,getChar,weekId};
+    .then(r=>{if(r.status===401){try{localStorage.getItem('bb_session')===s?localStorage.removeItem('bb_session'):localStorage.removeItem('bb_gsess');}catch(e){}return null;}return r.ok?r.json():null;}).catch(()=>null);}catch(e){return Promise.resolve(null);}}
+export {startTicket,ensureSession,sync,mergeCloud,cloudData,SOON_GAMES,load,save,levelOf,recordMatch,recordArcade,recordTrophy,GAMES,MISSION_POOL,getChar,weekId};

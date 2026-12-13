@@ -66,7 +66,7 @@ async function load(){let s=null;try{s=localStorage.getItem('bb_session');}catch
   if(!r.ok)return gate('Server belum bisa dihubungi. Coba lagi sebentar.');
   data=await r.json();$('gate').style.display='none';$('dash').style.display='';render();}
 function render(){const s=data.summary;
-  $('cards').innerHTML=[['Pemain terdaftar',s.players],['Aktif 24 jam',s.active24h],['Aktif 7 hari',s.active7d],['Pemain baru hari ini',s.newToday],['Total permainan',s.totalPlays]].map(([a,b])=>`<div class="card"><small>${a}</small><b>${fmt(b)}</b></div>`).join('');
+  $('cards').innerHTML=[['Pemain terdaftar',s.players],['Tamu tanpa Gmail',s.guests||0],['Aktif 24 jam',s.active24h],['Aktif 7 hari',s.active7d],['Pemain baru hari ini',s.newToday],['Total permainan',s.totalPlays]].map(([a,b])=>`<div class="card"><small>${a}</small><b>${fmt(b)}</b></div>`).join('');
   const pe=Object.entries(s.plays||{}).sort((a,b)=>b[1]-a[1]);const mx=pe.length?pe[0][1]:1;
   $('bars').innerHTML=pe.length?pe.map(([g,n])=>`<div class="bar"><span>${esc(GN[g]||g)}</span><i style="width:${Math.max(4,n/mx*100)}%"></i><span>${fmt(n)}</span></div>`).join(''):'<p class="note" style="margin:0">Belum ada permainan tercatat.</p>';
   const q=$('q').value.trim().toLowerCase(),k=$('sort').value;
@@ -74,8 +74,8 @@ function render(){const s=data.summary;
   $('cnt').textContent=ps.length;
   $('list').innerHTML=ps.map(p=>{const fav=Object.entries(p.games).sort((a,b)=>b[1]-a[1])[0];const tr=Object.values(p.trophies).reduce((a,b)=>a+b,0);
     return `<div class="pl"><img src="${p.picture?esc(p.picture):'p/'+(p.char|0)+'.webp'}" alt="" referrerpolicy="no-referrer"><div>
-    <div class="nm">${esc(p.name||p.googleName||'Pemain')}${p.name&&p.googleName&&p.name!==p.googleName?` <span class="em">(${esc(p.googleName)})</span>`:''}</div>
-    <div class="em">${esc(p.email)}</div>
+    <div class="nm">${esc(p.name||p.googleName||(p.guest?'Tamu':'Pemain'))}${p.name&&p.googleName&&p.name!==p.googleName?` <span class="em">(${esc(p.googleName)})</span>`:''}</div>
+    <div class="em">${p.guest?'Tamu (tanpa Gmail)':esc(p.email)}</div>
     <div class="chips"><span class="chip g">Terakhir main ${when(p.lastSeen)}</span><span class="chip">Daftar ${when(p.firstSeen)}</span><span class="chip">${fmt(p.plays)}x main</span>
     ${fav?`<span class="chip">Favorit: ${esc(GN[fav[0]]||fav[0])}</span>`:''}<span class="chip y">Level ${p.level} · ${fmt(p.total)} poin</span><span class="chip">Minggu ini ${fmt(p.week)}</span>
     ${tr?`<span class="chip y">${tr} piala</span>`:''}<span class="chip">Karakter: ${esc((CHARS[p.char]||CHARS[0])[0])}</span>

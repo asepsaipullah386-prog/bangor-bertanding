@@ -1,6 +1,6 @@
 // Shared server helpers: Google sign-in check, signed sessions, player storage in Vercel Blob.
 import crypto from 'node:crypto';
-import {put,list} from '@vercel/blob';
+import {put,list,del} from '@vercel/blob';
 
 export const CLIENT_ID='775328945156-epvrj956phot7rodqknpljutkp625fvl.apps.googleusercontent.com';
 export const ADMINS=['asepsaipullah386@gmail.com'];
@@ -31,6 +31,8 @@ export async function loadPlayer(sub){
   const r=await fetch(b.url+'?v='+new Date(b.uploadedAt).getTime());return r.ok?r.json():null;}
 export async function savePlayer(sub,rec){
   await put(pathOf(sub),JSON.stringify(rec),{access:'public',addRandomSuffix:false,allowOverwrite:true,contentType:'application/json',cacheControlMaxAge:60});}
+export async function deletePlayer(sub){
+  for(const p of [pathOf(sub),savePath(sub)]){const {blobs}=await list({prefix:p,limit:1});const b=blobs.find(x=>x.pathname===p);if(b)await del(b.url);}}
 export async function allPlayers(){
   const out=[];let cursor;
   do{const r=await list({prefix:'players/',cursor,limit:1000});cursor=r.hasMore?r.cursor:null;
