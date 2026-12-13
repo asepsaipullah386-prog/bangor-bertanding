@@ -47,8 +47,18 @@ header .wrap{display:flex;align-items:center;gap:10px}
   <button class="login" id="login"><span id="loginTxt">Masuk</span></button>
   <button class="icon-btn" id="snd" aria-label="Suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
 </div></header>
+<div class="tbar"><div class="wrap"><span class="gr" id="tGreet">Tema otomatis mengikuti hari besar</span><button id="tPick">Tema: <span id="tName">Otomatis</span> ▾</button></div></div>
 
 <style>
+.tbar{background:var(--g2);color:#fff;font-weight:800;font-size:13px}
+.tbar .wrap{display:flex;align-items:center;gap:8px;min-height:34px}
+.tbar .gr{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--yel)}
+.tbar button{background:rgba(255,255,255,.14);color:#fff;border-radius:14px;padding:3px 10px;font-weight:800;font-size:12px;white-space:nowrap}
+.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.hero .wrap{z-index:1}
+.tlist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tlist button{min-height:44px;border-radius:14px;border:2px solid #8cc63f;background:#fff;color:#12351f;font-weight:800}
+.tlist button.sel{background:#8cc63f}
 .hero{background:linear-gradient(180deg,var(--g) 0,var(--g2) 100%);color:#fff;position:relative;overflow:hidden}
 .hero::before{content:"";position:absolute;inset:auto -10% -40% -10%;height:70%;background:radial-gradient(ellipse at center,rgba(140,198,63,.45),transparent 65%)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-top:12px;padding-bottom:18px;position:relative}
@@ -80,7 +90,7 @@ header .wrap{display:flex;align-items:center;gap:10px}
 .btn.main:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a00}
 .btn.ghost{background:rgba(255,255,255,.14);color:#fff}
 </style>
-<section class="hero" id="beranda"><div class="wrap">
+<section class="hero" id="beranda"><canvas class="fx" id="fx"></canvas><div class="wrap">
   <div class="stage">
     <div class="court"></div>
     <button class="arrow l" id="prev" aria-label="Karakter sebelumnya">‹</button>
@@ -234,6 +244,12 @@ nav.bottom svg{width:22px;height:22px}
   <input id="nInput" maxlength="16" autocomplete="off" placeholder="Contoh: Asep Juara">
   <button class="btn main" id="nSave">Simpan</button>
   <button class="btn ghost" id="nClose" style="width:100%;justify-content:center;background:#eee;color:#12351f;margin-top:8px">Batal</button>
+</div></div>
+<div class="modal" id="tmodal" role="dialog" aria-modal="true"><div class="sheet">
+  <h3>Tema</h3>
+  <p>Otomatis: tema dan kostum karakter berganti sendiri saat Natal, Tahun Baru, Imlek, Ramadan, Idul Fitri, Idul Adha, dan 17 Agustus.</p>
+  <div class="tlist" id="tList"></div>
+  <button class="btn main" id="tClose">Tutup</button>
 </div></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet">
   <img id="mImg" alt="">
@@ -416,6 +432,51 @@ $('nInput').onkeydown=e=>{if(e.key==='Enter')$('nSave').click();};
 $('lClose').onclick=()=>$('lmodal').classList.remove('open');$('lmodal').onclick=e=>{if(e.target.id==='lmodal')$('lmodal').classList.remove('open');};
 paint();
 }
+</script>
+
+<script type="module">
+import {THEMES,THEME_ORDER,currentTheme,themeChoice,setThemeChoice,autoTheme} from './js/theme.js';
+const $=id=>document.getElementById(id);
+const th=currentTheme(),ch=themeChoice();
+if(th){const r=document.documentElement.style;r.setProperty('--g',th.g);r.setProperty('--g2',th.g2);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th.g;$('tGreet').textContent=th.greet;}
+else{$('tGreet').textContent=ch==='none'?'Tanpa tema':'Tema otomatis mengikuti hari besar';}
+$('tName').textContent=ch==='auto'?(th?th.name+' (otomatis)':'Otomatis'):ch==='none'?'Tanpa tema':(THEMES[ch]?THEMES[ch].name:'Otomatis');
+const opts=[['auto','Otomatis'],...THEME_ORDER.map(k=>[k,THEMES[k].name]),['none','Tanpa tema']];
+$('tList').innerHTML=opts.map(([k,n])=>`<button data-k="${k}" class="${k===ch?'sel':''}">${n}</button>`).join('');
+$('tPick').onclick=()=>$('tmodal').classList.add('open');
+$('tClose').onclick=()=>$('tmodal').classList.remove('open');$('tmodal').onclick=e=>{if(e.target.id==='tmodal')$('tmodal').classList.remove('open');};
+$('tList').onclick=e=>{const b=e.target.closest('button');if(!b)return;setThemeChoice(b.dataset.k);currentTheme();location.reload();};
+// falling / floating decorations in the hero
+const cv=$('fx'),g=cv.getContext('2d');let W=0,H=0,parts=[];const kind=th&&th.fx;
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);}
+function star(x,y,r,a){g.beginPath();for(let i=0;i<10;i++){const rr=i%2?r*.45:r,t=a+i*Math.PI/5;g.lineTo(x+Math.cos(t)*rr,y+Math.sin(t)*rr);}g.closePath();g.fill();}
+const R=(a,b)=>a+Math.random()*(b-a);
+function spawn(init){const p={x:R(0,W),y:init?R(0,H):-20,vy:R(12,40),vx:R(-10,10),r:R(3,7),a:R(0,6),va:R(-2,2),c:0,t:R(0,6)};
+  if(kind==='confetti'){p.c=['#ffd21f','#ff5fa2','#5cc7ff','#8cc63f','#ffffff'][Math.floor(R(0,5))];p.vy=R(30,70);}
+  if(kind==='lantern'){p.y=init?R(0,H):H+30;p.vy=-R(8,18);p.r=R(10,16);}
+  if(kind==='stars'){p.x=R(0,W);p.y=R(0,H*.8);p.vy=0;p.vx=0;p.r=R(2,5);}
+  if(kind==='ketupat'){p.r=R(8,13);p.vy=R(14,26);}
+  if(kind==='flags'){p.vy=R(25,45);p.r=R(8,12);}
+  return p;}
+function draw(p,t){g.save();g.translate(p.x,p.y);
+  if(kind==='snow'){g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(0,0,p.r*.6,0,7);g.fill();}
+  else if(kind==='confetti'){g.rotate(p.a);g.fillStyle=p.c;g.fillRect(-p.r,-p.r*.4,p.r*2,p.r*.8);}
+  else if(kind==='lantern'){g.rotate(Math.sin(t*1.5+p.t)*.15);g.fillStyle='#ffcc33';g.fillRect(-p.r*.5,-p.r*1.05,p.r,p.r*.25);g.fillRect(-p.r*.5,p.r*.8,p.r,p.r*.25);
+    g.fillStyle='#d8161d';g.beginPath();g.ellipse(0,0,p.r,p.r*.85,0,0,7);g.fill();g.strokeStyle='rgba(255,204,51,.7)';g.lineWidth=1.5;g.beginPath();g.ellipse(0,0,p.r*.45,p.r*.85,0,0,7);g.stroke();
+    g.strokeStyle='#ffcc33';g.beginPath();g.moveTo(0,p.r*1.05);g.lineTo(0,p.r*1.6);g.stroke();}
+  else if(kind==='stars'){g.globalAlpha=.4+.6*Math.abs(Math.sin(t*1.6+p.t));g.fillStyle='#ffe27a';star(0,0,p.r,0);}
+  else if(kind==='ketupat'){g.rotate(Math.sin(t+p.t)*.3);g.fillStyle='#3fa34d';g.beginPath();g.moveTo(0,-p.r);g.lineTo(p.r,0);g.lineTo(0,p.r);g.lineTo(-p.r,0);g.closePath();g.fill();
+    g.strokeStyle='#d9e88a';g.lineWidth=1.4;g.beginPath();g.moveTo(-p.r/2,-p.r/2);g.lineTo(p.r/2,p.r/2);g.moveTo(p.r/2,-p.r/2);g.lineTo(-p.r/2,p.r/2);g.stroke();
+    g.strokeStyle='#ffd21f';g.beginPath();g.moveTo(0,p.r);g.lineTo(Math.sin(t*2+p.t)*3,p.r*1.7);g.stroke();}
+  else if(kind==='flags'){const wv=Math.sin(t*6+p.t)*.15;g.rotate(wv);g.fillStyle='#e01b1b';g.fillRect(0,-p.r*.6,p.r*1.6,p.r*.6);g.fillStyle='#fff';g.fillRect(0,0,p.r*1.6,p.r*.6);g.fillStyle='#ddd';g.fillRect(-1.5,-p.r*.6,1.5,p.r*1.8);}
+  g.restore();}
+if(kind){size();addEventListener('resize',size);const N={snow:60,confetti:50,lantern:9,stars:40,ketupat:14,flags:18}[kind]||30;for(let i=0;i<N;i++)parts.push(spawn(true));
+  let last=performance.now();
+  (function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000);last=n;const t=n/1000;g.clearRect(0,0,W,H);
+    if(kind==='stars'||kind==='ketupat'){g.fillStyle='#ffe27a';g.beginPath();g.arc(W-40,34,16,0,7);g.fill();g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--g');g.beginPath();g.arc(W-33,29,14,0,7);g.fill();}
+    for(const p of parts){p.y+=p.vy*dt;p.x+=(p.vx+Math.sin(t+p.t)*8)*dt;p.a+=p.va*dt;
+      if(p.y>H+30||p.y<-40){Object.assign(p,spawn(false));}draw(p,t);}})(last);}
 </script>
 </body>
 </html>

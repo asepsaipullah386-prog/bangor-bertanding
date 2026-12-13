@@ -17,9 +17,11 @@
   '#bbLoad .bar{width:min(360px,86%);height:12px;border-radius:8px;background:rgba(255,255,255,.15);overflow:hidden}'+
   '#bbLoad .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8cc63f,#ffd21f);border-radius:8px;transition:width .3s}'+
   '#bbLoad .tx{font-weight:800;font-size:14px}#bbLoad .tip{font-size:13px;opacity:.8;text-align:center;max-width:420px;min-height:2.4em}';
+  var th=null;try{th=JSON.parse(localStorage.getItem('bb_theme_cache'));}catch(e){}
+  if(th&&th.g)css+='#bbLoad{background:radial-gradient(circle at 50% 30%,'+th.g2+','+th.g+' 75%)}#bbLoad .gt{color:#fff;font-weight:800;font-size:15px;text-align:center;margin-top:-6px}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   var d=document.createElement('div');d.id='bbLoad';
-  var h='<div class="lg">BANGOR <b>BERTANDING</b></div><div class="gm">'+title.replace(/</g,'')+'</div><div class="gr">';
+  var h='<div class="lg">BANGOR <b>BERTANDING</b></div>'+(th&&th.greet?'<div class="gt">'+String(th.greet).replace(/</g,'')+'</div>':'')+'<div class="gm">'+title.replace(/</g,'')+'</div><div class="gr">';
   for(var i=0;i<16;i++)h+='<figure style="animation-delay:'+(i*0.1).toFixed(1)+'s"><img src="p/'+i+'.webp" alt=""><figcaption>'+NAMES[i]+'</figcaption></figure>';
   h+='</div><div class="bar"><i></i></div><div class="tx">Memuat... <span>0</span>%</div><div class="tip"></div>';
   d.innerHTML=h;(document.body||document.documentElement).appendChild(d);

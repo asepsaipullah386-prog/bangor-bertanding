@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {currentTheme} from './theme.js';
 // ---------------- helpers ----------------
 const M=(color,o={})=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:.55,metalness:0},o));
 function mesh(geo,mat,parent,pos,rot,scale){const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;
@@ -11,6 +12,28 @@ function noiseTex(base,spots,n=1800,size=512,r=[1,3]){const c=document.createEle
 function bumpify(geo,amt,freq){const p=geo.attributes.position,v=new THREE.Vector3();
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=Math.sin(v.x*freq)*Math.sin(v.y*freq*1.3)*Math.sin(v.z*freq*.9)+.5*Math.sin(v.x*freq*2.7+1)*Math.sin(v.z*freq*2.3);
     v.multiplyScalar(1+n*amt);p.setXYZ(i,v.x,v.y,v.z);}geo.computeVertexNormals();return geo;}
+
+
+// ---------------- seasonal costumes ----------------
+function stripeTex(a,b,n=8){const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');for(let i=0;i<n;i++){g.fillStyle=i%2?a:b;g.fillRect(0,i*256/n,64,256/n);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function addCostume(J,def,kind){if(!kind)return;const nm=def.name||'';
+  if(kind==='peci'&&/Ningrat|Sultan/.test(nm))return;
+  const top=(def.topY||1.3)+(def.hatY||0)+(nm==='Lemon Tea'?-.2:0);const sc=def.hatS||1;
+  const g=grp(J.spine,[def.hatX||0,top-.03,def.hatZ||0]);g.scale.setScalar(sc);g.rotation.z=def.hatTilt||0;J.costume=g;
+  if(kind==='santa'){const red=M('#d01f1f',{roughness:.8}),white=M('#ffffff',{roughness:1});
+    mesh(new THREE.TorusGeometry(.24,.065,12,32),white,g,[0,.02,0],[Math.PI/2,0,0]);
+    const c=grp(g,[0,.05,0]);c.rotation.z=-.45;mesh(new THREE.ConeGeometry(.24,.52,28),red,c,[0,.24,0]);mesh(new THREE.SphereGeometry(.075,16,12),white,c,[0,.5,0]);}
+  else if(kind==='party'){const c=mesh(new THREE.ConeGeometry(.17,.42,28),new THREE.MeshStandardMaterial({map:stripeTex('#7b3fbf','#ffd21f'),roughness:.6}),g,[0,.2,0]);
+    mesh(new THREE.SphereGeometry(.06,14,10),M('#ff5fa2'),g,[0,.43,0]);mesh(new THREE.TorusGeometry(.17,.025,8,24),M('#ff5fa2'),g,[0,.0,0],[Math.PI/2,0,0]);}
+  else if(kind==='peci'){mesh(new THREE.CylinderGeometry(.21,.23,.17,32),M('#151515',{roughness:.95}),g,[0,.07,0],null,[1,1,.82]);
+    mesh(new THREE.CylinderGeometry(.211,.211,.012,32),M('#2a2a2a',{roughness:.7}),g,[0,.155,0],null,[1,1,.82]);}
+  else if(kind==='imlek'){mesh(new THREE.SphereGeometry(.22,24,12,0,Math.PI*2,0,Math.PI/2),M('#c8161d',{roughness:.6}),g,[0,0,0],null,[1,.7,1]);
+    mesh(new THREE.TorusGeometry(.215,.025,8,32),M('#ffcc33',{metalness:.6,roughness:.3}),g,[0,.01,0],[Math.PI/2,0,0]);
+    mesh(new THREE.SphereGeometry(.045,12,10),M('#ffcc33',{metalness:.6,roughness:.3}),g,[0,.16,0]);}
+  else if(kind==='merahputih'){mesh(new THREE.CylinderGeometry(.012,.012,.55,8),M('#dddddd',{metalness:.5}),g,[0,.26,0]);
+    mesh(new THREE.BoxGeometry(.3,.09,.01),M('#e01b1b'),g,[.16,.48,0]);mesh(new THREE.BoxGeometry(.3,.09,.01),M('#ffffff'),g,[.16,.39,0]);
+    mesh(new THREE.SphereGeometry(.025,8,8),M('#ffd21f',{metalness:.5}),g,[0,.54,0]);}
+}
 
 // ---------------- character builder ----------------
 const skin=M('#f2c38f',{roughness:.6});
@@ -55,6 +78,7 @@ function buildChar(def){
   // face
   buildFace(J,body,def);
   J.def=def;J.body=body;
+  try{const th=currentTheme();addCostume(J,def,th&&th.costume);}catch(e){}
   return J;
 }
 function buildRacket(hand,color){
