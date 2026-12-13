@@ -101,7 +101,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {DEFS,buildChar,pose,blend,apply,fxTick,SIG_NAMES} from './js/chars.js';
 import {recordMatch,recordTrophy,getChar,load,save} from './js/score.js';
-import {CHARS,portrait,initAudio,setMuted,muted,cheer,groan,shout,tone,noise} from './js/common.js';
+import {CHARS,portrait,myName,initAudio,setMuted,muted,cheer,groan,shout,tone,noise} from './js/common.js';
 {
 const $=id=>document.getElementById(id);
 // ================== ulti definitions (one per character) ==================
@@ -248,7 +248,7 @@ function resetRound(){for(const f of[P,C]){f.x=f.side*2.2;f.y=0;f.vx=f.vy=0;f.hp
   timer=60;state='intro';introT=2.2;hits.length=0;msg('RONDE '+round,'',1.1);announce('Ronde '+round);setTimeout(()=>{if(state==='intro'){msg('MULAI!','',.8);announce('Mulai!');tone(880,.2,'square',.08);}},1200);hud();}
 let introT=0;
 function startMatch(){if(mode==='tour'){const mm=myMatch(tour.round);opIdx=mm.a===myIdx?mm.b:mm.a;diff=tour.round;}
-  setFighters();round=1;$('nP').textContent=CHARS[myIdx][0];$('nC').textContent=CHARS[opIdx][0];$('fP').src=portrait(myIdx);$('fC').src=portrait(opIdx);
+  setFighters();round=1;$('nP').textContent=myName(myIdx);$('nC').textContent=CHARS[opIdx][0];$('fP').src=portrait(myIdx);$('fC').src=portrait(opIdx);
   for(const id of['start','end','brk','tsel'])$(id).classList.add('hide');for(const id of['hud','top2','pad','act'])$(id).classList.remove('hide');document.body.classList.remove('cer');
   trophyG.visible=false;podium.visible=false;conf.visible=false;initAudio(true);cheer(.6,1.4);waveOn=4;waveT=0;resetRound();}
 // ================== combat ==================
@@ -415,7 +415,7 @@ function showBracket(txt){state='brk';const row=(c,m)=>c==null?`<div class="pl">
   for(const id of['start','end'])$(id).classList.add('hide');$('brk').classList.remove('hide');}
 $('bNext').onclick=()=>startMatch();
 let cer=null;
-function startCeremony(res,tr){state='ceremony';cer={t:0};document.body.classList.add('cer');podium.visible=true;trophyG.visible=true;launchConfetti();hype=1.5;waveOn=8;waveT=0;cheer(1.3,3.5);announce('Juaranya, '+CHARS[myIdx][0]+'!');
+function startCeremony(res,tr){state='ceremony';cer={t:0};document.body.classList.add('cer');podium.visible=true;trophyG.visible=true;launchConfetti();hype=1.5;waveOn=8;waveT=0;cheer(1.3,3.5);announce('Juaranya, '+myName(myIdx)+'!');
   P.x=0;P.y=.9;C.x=-1.35;C.y=.55;P.ko=C.ko=false;P.J.root.rotation.set(0,0,0);C.J.root.rotation.set(0,0,0);msg('JUARA!','',4);
   setTimeout(()=>{$('eT').textContent='JUARA TURNAMEN!';$('eT').style.color='#ffd21f';$('eImg').src=portrait(myIdx);$('eScore').textContent='Final '+P.wins+' - '+C.wins;
     $('eRes').innerHTML=`<div>Piala ke-<b>${tr.count}</b> untuk Fight</div><div>Poin peringkat <b>+${res.points+tr.points}</b></div><div>Koin <b>+${res.coins+tr.coins}</b></div>`;$('end').classList.remove('hide');},5200);}
@@ -423,7 +423,7 @@ function cerStep(dt){let tg=pose('idle',T);tg.shLx=tg.shRx=-2.95;tg.shLz=.28;tg.
   const a=new THREE.Vector3(),b=new THREE.Vector3();P.J.handL.getWorldPosition(a);P.J.handR.getWorldPosition(b);trophyG.position.copy(a.add(b).multiplyScalar(.5)).add(new THREE.Vector3(0,.05,0));trophyG.rotation.y=Math.sin(T)*.3;
   let tc=pose('idle',T);tc.shLx=tc.shRx=-1.3;tc.elLx=tc.elRx=-1.2;tc.shLz=.2+Math.abs(Math.sin(T*8))*.25;tc.shRz=-tc.shLz;C.cur=blend(C.cur,tc,.2);apply(C.J,C.cur,T);C.J.root.position.set(C.x,C.y,2.5);C.J.root.rotation.y=0;if(hype<1)hype=1;}
 // ================== menu ==================
-function showStart(){$('imMe').src=portrait(myIdx);$('tMe').textContent=CHARS[myIdx][0];$('uMe').textContent='Ulti: '+ULTI[myIdx].n;$('imOp').src=portrait(opIdx);$('tOp').textContent=CHARS[opIdx][0];$('uOp').textContent='Ulti: '+ULTI[opIdx].n;}
+function showStart(){$('imMe').src=portrait(myIdx);$('tMe').textContent=myName(myIdx);$('uMe').textContent='Ulti: '+ULTI[myIdx].n;$('imOp').src=portrait(opIdx);$('tOp').textContent=CHARS[opIdx][0];$('uOp').textContent='Ulti: '+ULTI[opIdx].n;}
 $('bOpp').onclick=()=>{do{opIdx=(opIdx+1)%16;}while(opIdx===myIdx);showStart();setFighters();};
 document.querySelectorAll('#diff .pill').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;document.querySelectorAll('#diff .pill').forEach(x=>x.classList.toggle('sel',x===b));});
 document.querySelectorAll('#mode .pill').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#mode .pill').forEach(x=>x.classList.toggle('sel',x===b));$('bOpp').style.display=$('diff').style.display=mode==='tour'?'none':'';$('bGo').textContent=mode==='tour'?'MULAI TURNAMEN':'BERTARUNG';});

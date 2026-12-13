@@ -5,6 +5,9 @@ export const CHARS=[
  ['Si Garlic',[6,6,8]],['Si Hotdog',[6,6,8]],['Si Kentang',[9,5,6]],['Si Nugget',[10,4,6]],
  ['Lemon Tea',[7,5,9]],['Si Hampers',[5,6,8]],['Si Grill Box',[5,7,8]],['Si Crazy Bucket',[6,9,5]],
 ];
+export function getName(){try{return (localStorage.getItem('bb_name')||'').trim();}catch(e){return '';}}
+export function setName(n){try{n?localStorage.setItem('bb_name',n):localStorage.removeItem('bb_name');}catch(e){}}
+export const myName=ci=>getName()||CHARS[ci][0];
 export const portrait=i=>`p/${i}.webp`;
 let ac=null,master=null,noiseBuf=null,murmur=null;
 export let muted=(()=>{try{return JSON.parse(localStorage.getItem('bb_sound'))===false;}catch(e){return false;}})();

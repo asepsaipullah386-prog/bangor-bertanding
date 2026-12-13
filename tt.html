@@ -17,6 +17,8 @@ button{font:inherit;border:none;cursor:pointer}
 #hud>*{pointer-events:auto}
 .board{background:rgba(6,20,12,.72);border-radius:14px;padding:6px 12px;display:grid;grid-template-columns:auto auto;gap:0 14px;align-items:center;font-weight:800;font-size:14px}
 .board .s{font-family:"Baloo 2";font-size:22px;text-align:right}
+.board .s b{font-weight:800}.board .s i{font-style:normal;opacity:.7;font-size:16px;margin-right:8px;background:rgba(255,255,255,.15);border-radius:6px;padding:0 6px}.board .sv::after{content:" ●";color:#ffd21f;font-size:12px}
+.board>span:not(.s){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
 .board .me{color:#8cc63f}.board .op{color:#ff8a65}
 .board .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffd21f;margin-left:6px;visibility:hidden}
 .sp{flex:1}
@@ -88,8 +90,8 @@ button{font:inherit;border:none;cursor:pointer}
 <div id="hint"></div>
 <div id="joy" aria-label="Tombol arah"><span class="a u">▲</span><span class="a d">▼</span><span class="a l">◀</span><span class="a r">▶</span><div class="k"></div></div>
 <div id="ctrl">
-  <button class="shot" id="bDrop">PENDEK<small>dekat net</small></button>
-  <button class="shot" id="bLob">PUKUL<small>normal</small></button>
+  <button class="shot" id="bDrop">PUSH<small>pendek, pelan</small></button>
+  <button class="shot" id="bLob">DRIVE<small>pukulan normal</small></button>
   <button class="shot" id="bSmash">SMASH<small>keras</small></button>
 </div>
 
@@ -98,9 +100,10 @@ button{font:inherit;border:none;cursor:pointer}
   <div class="vs"><figure><img id="imMe" alt=""><span id="tMe"></span></figure><span class="x">VS</span><figure><img id="imOp" alt=""><span id="tOp"></span></figure></div>
   <div class="row" id="mode"><button class="pill sel" data-m="quick">Pertandingan cepat</button><button class="pill" data-m="tour">Turnamen</button></div>
   <button class="pill" id="bOpp">Ganti lawan</button>
+  <div class="row" id="fmt"><button class="pill sel" data-f="0">1 game</button><button class="pill" data-f="1">2 dari 3 game</button><button class="pill" data-f="2">3 dari 5 game</button></div>
   <div class="row" id="diff"><button class="pill" data-d="0">Mudah</button><button class="pill sel" data-d="1">Sedang</button><button class="pill" data-d="2">Sulit</button></div>
   <button class="go" id="bGo">MAIN</button>
-  <p class="small">Bola harus memantul sekali di mejamu sebelum dipukul. Karaktermu bergerak sendiri, atau pakai joystick. Tekan <b>PUKUL</b>, <b>PENDEK</b>, atau <b>SMASH</b> saat tombol menyala kuning. Smash paling ampuh kalau bola memantul tinggi. Siapa duluan 11 poin, dia menang.<br>Keyboard: panah/WASD gerak, J = Pukul, K = Pendek, L / Spasi = Smash.</p>
+  <p class="small"><b>Aturan tenis meja asli:</b> game sampai 11 poin, harus unggul 2 poin. Servis bergantian tiap 2 poin; mulai 10-10 bergantian tiap 1 poin. Servis harus memantul dulu di mejamu, lalu di meja lawan. Servis kena net lalu masuk = let, diulang. Saat reli bola harus memantul 1 kali di meja lawan; bola tidak boleh dipukul sebelum memantul.<br>Tombol: <b>DRIVE</b> (pukulan normal), <b>PUSH</b> (pendek, pelan), <b>SMASH</b> (keras, paling ampuh kalau bola tinggi). Saat servis: PUSH = servis pendek, DRIVE = servis panjang.<br>Keyboard: panah/WASD gerak, J = Drive, K = Push, L / Spasi = Smash.</p>
   <a class="lnk" href="index.html">Kembali ke menu</a>
 </div>
 <div class="ov hide" id="tsel">
@@ -133,7 +136,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {DEFS,buildChar,pose,blend,apply,fxTick} from './js/chars.js';
 import {recordMatch,recordTrophy,getChar} from './js/score.js';
-import {CHARS,portrait,initAudio,setMuted,muted,sndHit,sndSwish,cheer,groan,shout,SHOUT_GOOD,SHOUT_SMASH,tone,noise} from './js/common.js';
+import {CHARS,portrait,initAudio,setMuted,muted,sndHit,sndSwish,cheer,groan,shout,SHOUT_GOOD,SHOUT_SMASH,myName,tone,noise} from './js/common.js';
 {
 // ===================== setup =====================
 const $=id=>document.getElementById(id);
@@ -302,7 +305,7 @@ function aim(from,target,vy){const dir=new THREE.Vector3(target.x-from.x,0,targe
     if(r.netY===null||r.netY>NETH+.035)return v;vy+=.35;}
   return new THREE.Vector3(dir.x*4,2.2,dir.z*4);}
 // where the receiver should hit: after the bounce on his side, around the top of the bounce
-function predict(){const p=S.p.clone(),v=S.v.clone(),k=KOK[kok].k,dt=1/120;let t=0,b=S.bounces||0,best=null;
+function predict(){const p=S.p.clone(),v=S.v.clone(),k=KOK[kok].k,dt=1/120;let t=0,b=(S.bounces||0)-(S.serving&&!S.sb?1:0),best=null;
   while(t<3){const vy0=v.y;step(p,v,dt,k);t+=dt;
     if(v.y<0&&p.y<=TH+BR&&onTable(p.x,p.z)){p.y=TH+BR;v.y=-v.y*.88;b++;if(b>1)break;}
     if(b>=1&&vy0>0&&v.y<=0){best={x:p.x,z:p.z,y:p.y,t};break;}
@@ -312,43 +315,66 @@ function predict(){const p=S.p.clone(),v=S.v.clone(),k=KOK[kok].k,dt=1/120;let t
 function landing(){return simulate(S.p,S.v).p;}
 
 // ===================== rules / state =====================
-let state='menu',server=1,score={1:0,'-1':0},smashes=0,rally=0,pauseT=0,serveT=0,T=0,msgT=0;
+let state='menu',server=1,M=null,fmt=0,smashes=0,rally=0,pauseT=0,serveT=0,T=0,msgT=0;
 function msg(t,dur=1.2){$('msg').textContent=t;$('msg').classList.add('on');msgT=dur;}
-function updateBoard(){$('sMe').textContent=score[1];$('sOp').textContent=score[-1];}
+const FMT=[1,2,3];
+const numW=n=>n<=11?NUM[n]:n<20?NUM[n-10]+' belas':n<30?'dua puluh'+(n%10?' '+NUM[n%10]:''):String(n);
+function newM(need,first){return{need,games:{1:0,'-1':0},pts:{1:0,'-1':0},hist:[],first};}
+function addPoint(m,side){m.pts[side]++;const a=m.pts[side],b=m.pts[-side];
+  if(a>=11&&a-b>=2){m.games[side]++;m.hist.push([m.pts[1],m.pts[-1]]);m.pts={1:0,'-1':0};m.first=-m.first;return m.games[side]>=m.need?'match':'game';}return 'point';}
+function curServer(m){const n=m.pts[1]+m.pts[-1];return (n<20?Math.floor(n/2)%2===0:n%2===0)?m.first:-m.first;}
+const nameOf=sd=>sd===1?myName(myIdx):CHARS[opIdx][0];
+function updateBoard(){if(!M)return;for(const [id,sd] of [['sMe',1],['sOp',-1]])$(id).innerHTML=(M.need>1?`<i>${M.games[sd]}</i>`:'')+`<b>${M.pts[sd]}</b>`;
+  const sv=curServer(M);$('nMe').classList.toggle('sv',sv===1);$('nOp').classList.toggle('sv',sv===-1);}
+function gamePoint(){for(const sd of[1,-1]){const c=JSON.parse(JSON.stringify(M));const r=addPoint(c,sd);if(r==='match')return 'MATCH POINT';if(r==='game')return 'GAME POINT';}return null;}
+// serve: must bounce on own half first, then on the opponent's half
+function serveAim(from,tx,tz){const dir=new THREE.Vector3(tx-from.x,0,tz-from.z).normalize();const k=KOK[kok].k;let best=null,bs=1e9;
+  for(let sp=1.4;sp<=7;sp+=.2)for(let vy=-2.6;vy<=1.2;vy+=.15){const v0=new THREE.Vector3(dir.x*sp,vy,dir.z*sp),p=from.clone(),v=v0.clone();let b=0,ok=true,t=0,net=null;
+    while(t<2.5){const pz=p.z;step(p,v,1/240,k);t+=1/240;if(pz*p.z<=0)net=p.y;
+      if(v.y<0&&p.y<=TH+BR&&onTable(p.x,p.z)){b++;if(b===1){if(Math.sign(p.z)!==Math.sign(from.z)){ok=false;break;}p.y=TH+BR;v.y=-v.y*.88;v.x*=.97;v.z*=.97;}else break;}
+      if(p.y<=BR){ok=false;break;}}
+    if(!ok||b<2||net===null||net<NETH+.015||Math.sign(p.z)===Math.sign(from.z))continue;
+    const d=Math.hypot(p.x-tx,p.z-tz);if(d<bs){bs=d;best=v0;}}
+  return best;}
 function resetRally(){
   for(const pl of[P,C]){pl.x=0;pl.z=pl.side*(TL+.75);pl.tx=0;pl.tz=pl.z;pl.y=0;pl.vy=0;pl.swing=0;pl.vx=pl.vz=0;}
-  const sv=server===1?P:C;sv.x=sv.side*.25*(score[server]%2?-1:1);sv.z=sv.side*(TL+.55);sv.tx=sv.x;sv.tz=sv.z;
+  server=curServer(M);const sv=server===1?P:C;sv.x=sv.side*.25*((M.pts[1]+M.pts[-1])%2?-1:1);sv.z=sv.side*(TL+.55);sv.tx=sv.x;sv.tz=sv.z;
   const rc=server===1?C:P;rc.x=0;rc.z=rc.side*(TL+.85);rc.tx=rc.x;rc.tz=rc.z;
-  S.held=true;S.inPlay=false;S.last=0;S.bounces=0;rally=0;state='serve';serveT=0;trailPts=[];
-  $('hint').textContent=server===1?'Giliranmu serve: tekan PUKUL atau PENDEK':'';}
-let mode='quick',tour=null,target=11;
-function startMatch(){score={1:0,'-1':0};smashes=0;server=1;
-  if(mode==='tour'){const mm=myMatch(tour.round);opIdx=mm.a===myIdx?mm.b:mm.a;diff=tour.diffs[tour.round];target=tour.targets[tour.round];}else target=11;
+  S.held=true;S.inPlay=false;S.serving=false;S.sb=0;S.netTouch=false;S.last=0;S.bounces=0;rally=0;state='serve';serveT=0;trailPts=[];updateBoard();
+  $('hint').textContent=server===1?'Giliranmu servis: PUSH = servis pendek, DRIVE = servis panjang':'';}
+let mode='quick',tour=null;
+function startMatch(){smashes=0;const f0=Math.random()<.5?1:-1;
+  if(mode==='tour'){const mm=myMatch(tour.round);opIdx=mm.a===myIdx?mm.b:mm.a;diff=tour.diffs[tour.round];M=newM(tour.targets[tour.round],f0);}else M=newM(FMT[fmt],f0);server=f0;
   setPlayers();$('brk').classList.add('hide');trophyG.visible=false;podium.visible=false;conf.visible=false;resetRally();
   if(mode==='tour')msg(['Perempat Final','Semifinal','FINAL'][tour.round],1.6);
-  $('nMe').textContent=CHARS[myIdx][0];$('nOp').textContent=CHARS[opIdx][0]+' (CPU)';updateBoard();
+  $('nMe').textContent=myName(myIdx);$('nOp').textContent=CHARS[opIdx][0]+' (CPU)';updateBoard();
   $('start').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');initAudio(true);cheer(.5,1.2);if(mode!=='tour')msg('Siap!',1);waveOn=4;waveT=0;}
 function pointTo(side,reason){if(state!=='play'&&state!=='serve')return;
-  score[side]++;server=side;updateBoard();state='point';pauseT=2.2;S.inPlay=false;marker.visible=false;
+  const prevSv=curServer(M);const r=addPoint(M,side);S.serving=false;updateBoard();state='point';pauseT=2.2;S.inPlay=false;marker.visible=false;
   const w=side===1?P:C,l=side===1?C:P;w.celebrate=2.0;l.sad=1.6;
   if(side===1){hype=1.2;cheer(1,2);shout(SHOUT_GOOD);msg(reason||'POIN!');}else{hype=.35;groan();msg(reason||'Poin lawan');}
-  whistle();ump.sig=1.4;ump.side=side;
-  const a=score[1],b=score[-1];const cap=target+4;
-  if((a>=target||b>=target)&&Math.abs(a-b)>=2||a>=cap||b>=cap){setTimeout(endMatch,1600);state='over';announce('Pertandingan selesai. '+NUM[Math.max(a,b)]+', '+NUM[Math.min(a,b)]);return;}
-  const hi=Math.max(a,b),lo=Math.min(a,b);announce(a===b?NUM[a]+' sama':NUM[side===1?a:b]+', '+NUM[side===1?b:a]);
-  if(hi===target-1&&a!==b)setTimeout(()=>msg('Game point!',1),1000);
+  whistle();ump.sig=1.4;ump.side=side;const nm=nameOf(side);
+  if(r==='match'){setTimeout(endMatch,2000);state='over';const h=M.hist[M.hist.length-1];announce('Game dan pertandingan, '+nm+'. '+numW(Math.max(...h))+', '+numW(Math.min(...h)));setTimeout(()=>msg('GAME! '+nm+' MENANG',1.4),900);return;}
+  if(r==='game'){const h=M.hist[M.hist.length-1];announce('Game, '+nm+'. '+numW(Math.max(...h))+', '+numW(Math.min(...h)));setTimeout(()=>msg('GAME '+nm,1.4),1000);pauseT=3.4;return;}
+  const sv=curServer(M);const a=M.pts[sv],b=M.pts[-sv];let call=(a===b?numW(a)+' sama':numW(a)+', '+numW(b));
+  if(sv!==prevSv){call+='. Ganti servis';setTimeout(()=>msg('Ganti servis',.9),1000);}
+  if(a===10&&b===10)setTimeout(()=>msg('DEUCE 10-10',1.1),1300);
+  const gp=gamePoint();if(gp){call+='. '+(gp==='MATCH POINT'?'Match point':'Game point');setTimeout(()=>msg(gp,1),1900);}
+  announce(call);
   if(Math.random()<.35&&side===1)waveOn=3.5,waveT=0;
 }
+function letServe(){S.inPlay=false;S.serving=false;marker.visible=false;state='point';pauseT=1.4;msg('LET',1.1);announce('Let. Servis diulang');}
 function endMatch(){
-  const win=score[1]>score[-1];const res=recordMatch('tt',{win,myScore:score[1],oppScore:score[-1],smashes,diff,char:myIdx});
+  const win=M.games[1]>M.games[-1];const scStr=M.hist.map(h=>h[0]+'-'+h[1]).join(', ');const pMe=M.hist.reduce((a,h)=>a+h[0],0),pOp=M.hist.reduce((a,h)=>a+h[1],0);
+  const res=recordMatch('tt',{win,myScore:pMe,oppScore:pOp,smashes,diff,char:myIdx});
   $('eT').textContent=win?'KAMU MENANG!':'KAMU KALAH';$('eT').style.color=win?'#8cc63f':'#ff8a65';
-  $('eImg').src=portrait(win?myIdx:opIdx);$('eScore').textContent=score[1]+' - '+score[-1];
+  $('eImg').src=portrait(win?myIdx:opIdx);$('eScore').textContent=scStr;
   $('eRes').innerHTML=`<div>Poin peringkat <b>+${res.points}</b></div><div>Koin <b>+${res.coins}</b></div><div>Smash jadi poin: <b>${smashes}</b></div>`+
     res.missions.map(m=>`<div>Misi selesai: ${m.t} <b>+${m.r} koin</b></div>`).join('');
   if(mode==='tour'){
-    const sc=Math.max(score[1],score[-1])+'-'+Math.min(score[1],score[-1]);finishRound(win,sc);
+    const sc=M.hist.map(h=>win?h[0]+'-'+h[1]:h[1]+'-'+h[0]).join(' ');finishRound(win,sc);
     if(win&&tour.round<2){tour.round++;const mm=myMatch(tour.round);const opp=mm.a===myIdx?mm.b:mm.a;
-      showBracket('Kamu menang '+score[1]+'-'+score[-1]+'! Lanjut ke '+['','Semifinal','Final'][tour.round]+' melawan '+CHARS[opp][0]+'.');$('hud').classList.add('hide');return;}
+      showBracket('Kamu menang '+scStr+'! Lanjut ke '+['','Semifinal','Final'][tour.round]+' melawan '+CHARS[opp][0]+'.');$('hud').classList.add('hide');return;}
     if(win){const tr=recordTrophy('tt',myIdx);startCeremony(res,tr);return;}
     tour.alive=false;const champ=simulateRest();
     $('eT').textContent='Tersingkir di '+['Perempat Final','Semifinal','Final'][tour.round];
@@ -369,10 +395,10 @@ $('tAuto').onclick=()=>{const pool=[...Array(16).keys()].filter(i=>!tsel.include
 $('tClear').onclick=()=>{tsel=[myIdx];renderPick();};
 $('tBack').onclick=e=>{e.preventDefault();$('tsel').classList.add('hide');$('start').classList.remove('hide');};
 $('tGo').onclick=()=>{if(tsel.length!==8)return;const others=tsel.slice(1).sort(()=>Math.random()-.5);newTour([myIdx,...others]);$('tsel').classList.add('hide');showBracket();};
-function newTour(players){tour={players,round:0,diffs:[0,1,2],targets:[7,7,11],alive:true,
+function newTour(players){tour={players,round:0,diffs:[0,1,2],targets:[2,2,3],alive:true,
   rounds:[[[0,1],[2,3],[4,5],[6,7]].map(([a,b])=>({a:players[a],b:players[b],w:null,sc:''}))]};}
 function strength(ci){const s=CHARS[ci][1];return s[0]+s[1]+s[2];}
-function simMatch(m,tgt){const pa=strength(m.a),pb=strength(m.b);const w=Math.random()<pa/(pa+pb)?m.a:m.b;const lose=Math.floor(Math.random()*(tgt-2));m.w=w;m.sc=tgt+'-'+lose;}
+function simMatch(m,tgt){const pa=strength(m.a),pb=strength(m.b);const w=Math.random()<pa/(pa+pb)?m.a:m.b;const g=()=>'11-'+(3+Math.floor(Math.random()*8));m.w=w;m.sc=Array.from({length:tgt},g).join(' ');}
 function myMatch(r){return tour.rounds[r]&&tour.rounds[r].find(m=>m.a===myIdx||m.b===myIdx);}
 function advance(){ // build next round from winners
   const r=tour.rounds.length-1;const ws=tour.rounds[r].map(m=>m.w);if(ws.length<2)return;
@@ -411,9 +437,9 @@ let cer=null;
 function startCeremony(res,tr){state='ceremony';cer={t:0};S.inPlay=false;S.held=false;S.p.set(0,-5,0);marker.visible=false;
   podium.visible=true;trophyG.visible=true;launchConfetti();hype=1.5;waveOn=8;waveT=0;cheer(1.3,3.5);setTimeout(()=>cheer(1.2,3),2500);whistle();
   P.x=0;P.z=3.2;P.y=.9;P.tx=P.x;P.tz=P.z;C.x=-1.35;C.z=3.2;C.y=.55;C.tx=C.x;C.tz=C.z;
-  announce('Juaranya, '+CHARS[myIdx][0]+'!');shout(['Juaraaa!','Hebat!','Mantap jiwa!']);
+  announce('Juaranya, '+myName(myIdx)+'!');shout(['Juaraaa!','Hebat!','Mantap jiwa!']);
   $('hud').classList.add('hide');$('start').classList.add('hide');document.body.classList.add('cer');msg('JUARA!',4);
-  setTimeout(()=>{$('eT').textContent='JUARA TURNAMEN!';$('eT').style.color='#ffd21f';$('eImg').src=portrait(myIdx);$('eScore').textContent='Final '+score[1]+' - '+score[-1];
+  setTimeout(()=>{$('eT').textContent='JUARA TURNAMEN!';$('eT').style.color='#ffd21f';$('eImg').src=portrait(myIdx);$('eScore').textContent='Final '+M.hist.map(h=>h[0]+'-'+h[1]).join(', ');
     $('eRes').innerHTML=`<div>Piala ke-<b>${tr.count}</b> untuk Tenis Meja</div><div>Poin peringkat <b>+${res.points+tr.points}</b></div><div>Koin <b>+${res.coins+tr.coins}</b></div>`;
     $('end').classList.remove('hide');},5200);}
 
@@ -427,16 +453,16 @@ function doHit(pl,shot,serve){
   const err=(pl===C?DIFF[diff].err:1.0)*(1.35-st*.09)*.28;
   let tx,tz,vy,power=1,label='';
   const high=S.p.y>TH+.42;
-  if(serve){tz=dir*(TL*.45+Math.random()*TL*.4);tx=(Math.random()-.5)*1.0;vy=shot==='drop'?1.0:1.4;}
+  if(serve){tz=dir*(shot==='drop'?.3+Math.random()*.35:TL*.7+Math.random()*TL*.22);tx=(Math.random()-.5)*1.1;vy=1;power=shot==='drop'?.5:.9;}
   else if(shot==='smash'){if(high){tz=dir*(.55+Math.random()*.7);tx=(Math.random()-.5)*1.2;vy=-.6;power=1.45+pl.power*.04;label='SMASH';}
     else{tz=dir*(.8+Math.random()*.45);tx=(Math.random()-.5)*1.2;vy=.9;power=1.15;}}
   else if(shot==='drop'){tz=dir*(.18+Math.random()*.35);tx=(Math.random()-.5)*1.1;vy=1.5;power=.5;}
   else{tz=dir*(.75+Math.random()*.5);tx=(Math.random()-.5)*1.2;vy=1.7;power=.85;}
   if(!serve&&Math.abs(tx-opp.x)<.35)tx+=(tx>opp.x?1:-1)*.4;
-  tx+=(Math.random()-.5)*err;tz+=(Math.random()-.5)*err*.8;tx=Math.max(-TW-.15,Math.min(TW+.15,tx));
-  const v=aim(S.p,{x:tx,z:tz},vy);
+  const e2=serve?err*.6:err;tx+=(Math.random()-.5)*e2;tz+=(Math.random()-.5)*e2*.8;tx=Math.max(-TW-.15,Math.min(TW+.15,tx));
+  const v=(serve&&serveAim(S.p,tx,tz))||aim(S.p,{x:tx,z:tz},vy);
   if(label==='SMASH'){const sp=v.length(),cap=11+pl.power*.3;if(sp>cap)v.multiplyScalar(cap/sp);}
-  S.v.copy(v);S.held=false;S.inPlay=true;S.last=pl.side;S.bounces=0;rally++;pl.hitDone=true;S.smash=label==='SMASH'?pl.side:0;
+  S.v.copy(v);S.held=false;S.inPlay=true;S.last=pl.side;S.bounces=0;S.serving=!!serve;S.sb=0;S.netTouch=false;rally++;pl.hitDone=true;S.smash=label==='SMASH'?pl.side:0;
   sndHit(power*.8);tone(1200,.03,'square',.05);
   if(label){msg('SMASH!',.7);hype=Math.max(hype,.6);if(pl===P){shout(SHOUT_SMASH);}tone(880,.1,'sawtooth',.06);}
   marker.visible=false;
@@ -468,11 +494,12 @@ $('bKok').onclick=()=>{kok=(kok+1)%KOK.length;$('kokN').textContent=KOK[kok].n;m
 const sndLbl=()=>{$('bSnd').textContent=muted?'Suara mati':'Suara';};sndLbl();
 $('bSnd').onclick=()=>{initAudio(true);setMuted(!muted);sndLbl();};
 // menu
-function showStart(){$('imMe').src=portrait(myIdx);$('tMe').textContent=CHARS[myIdx][0];$('imOp').src=portrait(opIdx);$('tOp').textContent=CHARS[opIdx][0];}
+function showStart(){$('imMe').src=portrait(myIdx);$('tMe').textContent=myName(myIdx);$('imOp').src=portrait(opIdx);$('tOp').textContent=CHARS[opIdx][0];}
 $('bOpp').onclick=()=>{do{opIdx=(opIdx+1)%16;}while(opIdx===myIdx);showStart();};
 document.querySelectorAll('#diff .pill').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;document.querySelectorAll('#diff .pill').forEach(x=>x.classList.toggle('sel',x===b));});
+document.querySelectorAll('#fmt .pill').forEach(b=>b.onclick=()=>{fmt=+b.dataset.f;document.querySelectorAll('#fmt .pill').forEach(x=>x.classList.toggle('sel',x===b));});
 document.querySelectorAll('#mode .pill').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#mode .pill').forEach(x=>x.classList.toggle('sel',x===b));
-  $('bOpp').style.display=$('diff').style.display=mode==='tour'?'none':'';$('bGo').textContent=mode==='tour'?'MULAI TURNAMEN':'MAIN';});
+  $('bOpp').style.display=$('diff').style.display=$('fmt').style.display=mode==='tour'?'none':'';$('bGo').textContent=mode==='tour'?'MULAI TURNAMEN':'MAIN';});
 $('bGo').onclick=()=>{initAudio(true);if(mode==='tour')openPick();else startMatch();};
 $('bAgain').onclick=()=>{document.body.classList.remove('cer');$('end').classList.add('hide');$('start').classList.remove('hide');conf.visible=false;trophyG.visible=false;podium.visible=false;showStart();setPlayers();state='menu';};
 showStart();setPlayers();
@@ -501,7 +528,7 @@ function planPositions(dt){
 function cpuSwing(){
   if(state==='serve'&&server===-1){serveT+=1/60;if(serveT>1.1&&C.swing<=0){startSwing(C,Math.random()<.3?'drop':'lob');}return;}
   if(state!=='play'||S.last===-1||C.swing>0)return;
-  const h=hitPoint(C);const p=S.p.clone(),v=S.v.clone();const k=KOK[kok].k;let b=S.bounces||0;
+  const h=hitPoint(C);const p=S.p.clone(),v=S.v.clone();const k=KOK[kok].k;let b=(S.bounces||0)-(S.serving&&!S.sb?1:0);
   for(let i=0;i<16;i++){step(p,v,1/60,k);if(v.y<0&&p.y<=TH+BR&&onTable(p.x,p.z)){p.y=TH+BR;v.y=-v.y*.88;b++;}}
   const dxz=Math.hypot(p.x-h.x,p.z-h.z);
   if(b>=1&&dxz<1.0&&p.y>TH&&p.y<TH+1.2&&Math.sign(p.z)===-1){
@@ -551,13 +578,16 @@ function update(dt){
   cpuSwing();planPositions(dt);
   updatePlayer(P,dt);updatePlayer(C,dt);
   // ready indicator
-  document.body.classList.toggle('ready',state==='play'&&S.last!==1&&(()=>{const h=hitPoint(P);const p=S.p.clone(),v=S.v.clone();for(let i=0;i<14;i++)step(p,v,1/60,KOK[kok].k);let b=S.bounces||0;const p2=S.p.clone(),v2=S.v.clone();for(let i=0;i<14;i++){step(p2,v2,1/60,KOK[kok].k);if(v2.y<0&&p2.y<=TH+BR&&onTable(p2.x,p2.z)){p2.y=TH+BR;v2.y=-v2.y*.88;b++;}}return b>=1&&Math.hypot(p2.x-h.x,p2.z-h.z)<1.15&&p2.y>TH-.05&&p2.y<TH+1.2&&p2.z>0;})()||(state==='serve'&&server===1));
+  document.body.classList.toggle('ready',state==='play'&&S.last!==1&&(()=>{const h=hitPoint(P);const p=S.p.clone(),v=S.v.clone();for(let i=0;i<14;i++)step(p,v,1/60,KOK[kok].k);let b=(S.bounces||0)-(S.serving&&!S.sb?1:0);const p2=S.p.clone(),v2=S.v.clone();for(let i=0;i<14;i++){step(p2,v2,1/60,KOK[kok].k);if(v2.y<0&&p2.y<=TH+BR&&onTable(p2.x,p2.z)){p2.y=TH+BR;v2.y=-v2.y*.88;b++;}}return b>=1&&Math.hypot(p2.x-h.x,p2.z-h.z)<1.15&&p2.y>TH-.05&&p2.y<TH+1.2&&p2.z>0;})()||(state==='serve'&&server===1));
   // shuttle
   if(S.held){const sv=server===1?P:C;const h=hitPoint(sv);S.p.set(h.x,TH+.15+Math.abs(Math.sin(T*3))*.25,h.z-sv.side*.1);}
   else if(S.inPlay){const k=KOK[kok].k;for(let i=0;i<4;i++){const pz=S.p.z;step(S.p,S.v,dt/4,k);
       if(pz*S.p.z<=0&&S.p.y<NETH&&S.p.y>TH-.02&&Math.abs(S.p.x)<TW+.15){S.p.z=pz>0?.03:-.03;S.v.z*=-.2;S.v.x*=.4;tone(160,.08,'sine',.1);}
+      else if(pz*S.p.z<=0&&S.p.y<NETH+.025&&Math.abs(S.p.x)<TW+.15&&!S.netTouch){S.netTouch=true;S.v.multiplyScalar(.7);S.v.y=Math.abs(S.v.y)*.4+.3;tone(220,.05,'sine',.1);msg('Kena net!',.6);}
       if(S.v.y<0&&S.p.y<=TH+BR&&onTable(S.p.x,S.p.z)){S.p.y=TH+BR;S.v.y=-S.v.y*.88;S.v.x*=.97;S.v.z*=.97;tone(1500,.03,'square',.05);noise(.03,3000,2,.12);
         const side=Math.sign(S.p.z)||1;
+        if(S.serving&&!S.sb){if(side!==S.last){pointTo(-S.last,'Servis harus memantul di mejamu dulu!');break;}S.sb=1;continue;}
+        if(S.serving){if(side===S.last){pointTo(-S.last,'Servis FAULT!');break;}if(S.netTouch){letServe();break;}S.serving=false;}
         if(side===S.last){pointTo(-S.last,'Kena meja sendiri!');break;}
         S.bounces=(S.bounces||0)+1;if(S.bounces>=2){if(S.smash===S.last&&S.last===1)smashes++;pointTo(S.last,S.smash===S.last?'SMASH!':null);break;}}
       if(S.p.y<=BR){S.p.y=BR;
@@ -585,7 +615,7 @@ function updateCamera(dt){const portrait=innerHeight>innerWidth;
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=h>w?56:40;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 let last=performance.now();
-window.__bb={get state(){return state;},score:()=>score,S,P:()=>P,press,_champ:()=>{mode='tour';const o=[...Array(16).keys()].filter(i=>i!==myIdx).slice(0,7);newTour([myIdx,...o]);finishRound(true,'7-3');tour.round=1;finishRound(true,'7-2');tour.round=2;const mm=myMatch(2);opIdx=mm.a===myIdx?mm.b:mm.a;setPlayers();score={1:11,'-1':6};endMatch();}};
+window.__bb={get state(){return state;},score:()=>({games:M&&M.games,pts:M&&M.pts,hist:M&&M.hist}),S,P:()=>P,press,_champ:()=>{mode='tour';const o=[...Array(16).keys()].filter(i=>i!==myIdx).slice(0,7);newTour([myIdx,...o]);finishRound(true,'7-3');tour.round=1;finishRound(true,'7-2');tour.round=2;const mm=myMatch(2);opIdx=mm.a===myIdx?mm.b:mm.a;setPlayers();score={1:11,'-1':6};endMatch();}};
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);updateCamera(dt);renderer.render(scene,camera);}
 requestAnimationFrame(loop);
 }

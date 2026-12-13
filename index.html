@@ -61,6 +61,8 @@ header .wrap{display:flex;align-items:center;gap:10px}
 @keyframes pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1)}}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}
 .stage.live canvas{opacity:1}.stage.live img{visibility:hidden}
+.namebtn{display:inline-flex;align-items:center;gap:6px;margin-left:8px;background:rgba(255,255,255,.14);color:#fff;border-radius:14px;padding:3px 10px;font-weight:800;font-size:13px;vertical-align:middle}.namebtn b{color:var(--yel)}
+#nInput{width:100%;min-height:48px;border-radius:14px;border:2px solid #8cc63f;padding:0 14px;font-size:18px;font-weight:800;margin-bottom:12px;color:#12351f}
 .sigline{display:block;margin-top:6px;font-weight:800;color:var(--yel);font-size:15px}
 .arrow{position:absolute;top:45%;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:22px;font-weight:800;display:grid;place-items:center;z-index:2}
 .arrow.l{left:0}.arrow.r{right:0}
@@ -86,7 +88,7 @@ header .wrap{display:flex;align-items:center;gap:10px}
     <button class="arrow r" id="next" aria-label="Karakter berikutnya">›</button>
   </div>
   <div class="who">
-    <span class="tag" id="heroTag"></span><span class="sigline" id="heroSig"></span>
+    <span class="tag" id="heroTag"></span><button class="namebtn" id="nameBtn" aria-label="Ganti nama">Nama: <b id="pName">Pemain</b> ✎</button><span class="sigline" id="heroSig"></span>
     <h1 id="heroName"></h1>
     <p id="heroDesc"></p>
     <div class="stats" id="stats"></div>
@@ -215,6 +217,13 @@ nav.bottom svg{width:22px;height:22px}
   <button class="btn ghost" id="lOut" style="width:100%;justify-content:center;background:#eee;color:#12351f;margin-bottom:8px">Keluar dari akun</button>
   <button class="btn main" id="lClose">Tutup</button>
 </div></div>
+<div class="modal" id="nmodal" role="dialog" aria-modal="true"><div class="sheet">
+  <h3>Nama pemain</h3>
+  <p>Tulis nama yang kamu mau. Nama ini tampil di papan skor dan disebut wasit di semua game.</p>
+  <input id="nInput" maxlength="16" autocomplete="off" placeholder="Contoh: Asep Juara">
+  <button class="btn main" id="nSave">Simpan</button>
+  <button class="btn ghost" id="nClose" style="width:100%;justify-content:center;background:#eee;color:#12351f;margin-top:8px">Batal</button>
+</div></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet">
   <img id="mImg" alt="">
   <h3 id="mTitle"></h3>
@@ -324,7 +333,7 @@ window.bbRenderProfile=sel=>{const p=load();const L=levelOf(p.total);
   document.getElementById('missions').innerHTML=p.missions.list.map(m=>{const d=MISSION_POOL.find(x=>x.id===m.id);return `<div class="mission"><b>${d.t}${m.done?' ✓':''}</b><span class="rw"><span class="coin"></span>${d.r}</span><div class="bar"><i style="width:${Math.min(100,m.p/d.n*100)}%"></i></div><small>${fmt(m.p)} / ${fmt(d.n)}</small></div>`;}).join('');
   const rows=Object.entries(p.week.byChar).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]);
   document.getElementById('ranks').innerHTML=(rows.length?rows.slice(0,6).map(([k,v],i)=>`<div class="rank${+k===sel?' me':''}"><span class="n">${i+1}</span><img src="p/${k}.webp" alt=""><div><b>${NAMES[+k]}</b><small>poin minggu ini</small></div><span class="pt">${fmt(v)}</span></div>`).join(''):'<div class="empty">Belum ada poin minggu ini. Main Bulu Tangkis untuk mulai mengumpulkan poin.</div>')+
-    `<div class="rank me"><span class="n">Σ</span><img src="p/${sel}.webp" alt=""><div><b>${window.bbUser?esc(window.bbUser.given_name||window.bbUser.name||''):'Total kamu'}</b><small>total minggu ini</small></div><span class="pt">${fmt(p.week.points)}</span></div>`;
+    `<div class="rank me"><span class="n">Σ</span><img src="p/${sel}.webp" alt=""><div><b>${(localStorage.getItem('bb_name')?esc(localStorage.getItem('bb_name')):window.bbUser?esc(window.bbUser.given_name||window.bbUser.name||''):'Total kamu')}</b><small>total minggu ini</small></div><span class="pt">${fmt(p.week.points)}</span></div>`;
   const tr=p.trophies||{};document.getElementById('bests').innerHTML=Object.entries(GAMES).map(([k,n])=>`<div class="best">${n}${tr[k]?` <small style="color:#c99a00;font-weight:800"> · ${tr[k]} piala</small>`:''}<span>${p.best[k]?fmt(p.best[k]):'–'}</span></div>`).join('');
   const tot=Object.values(tr).reduce((a,b)=>a+b,0);const tp=document.getElementById('trophies');if(tp)tp.textContent=tot;};
 window.bbRenderProfile(window.bbSel?window.bbSel():0);
@@ -388,6 +397,11 @@ $('login').onclick=async()=>{$('lmodal').classList.add('open');const u=get();
   const ok=await loadGIS();if(ok){$('gbtn').innerHTML='';google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'id'});}
   else $('lText').textContent='Login Google tidak bisa dimuat di sini. Buka game lewat link resminya (bangor-bertanding.vercel.app).';};
 $('lOut').onclick=()=>{set(null);try{google.accounts.id.disableAutoSelect();}catch(e){}paint();$('lmodal').classList.remove('open');};
+const pN=()=>{const n=(localStorage.getItem('bb_name')||'').trim();$('pName').textContent=n||(window.bbUser&&(window.bbUser.given_name||window.bbUser.name))||'Pemain';};pN();
+$('nameBtn').onclick=()=>{$('nInput').value=localStorage.getItem('bb_name')||'';$('nmodal').classList.add('open');setTimeout(()=>$('nInput').focus(),50);};
+const nClose=()=>$('nmodal').classList.remove('open');$('nClose').onclick=nClose;$('nmodal').onclick=e=>{if(e.target.id==='nmodal')nClose();};
+$('nSave').onclick=()=>{const v=$('nInput').value.replace(/\s+/g,' ').trim().slice(0,16);try{v?localStorage.setItem('bb_name',v):localStorage.removeItem('bb_name');}catch(e){}pN();nClose();if(window.bbRenderProfile&&window.bbSel)window.bbRenderProfile(window.bbSel());};
+$('nInput').onkeydown=e=>{if(e.key==='Enter')$('nSave').click();};
 $('lClose').onclick=()=>$('lmodal').classList.remove('open');$('lmodal').onclick=e=>{if(e.target.id==='lmodal')$('lmodal').classList.remove('open');};
 paint();
 }

@@ -1,6 +1,6 @@
 // Shared shell for the 2D arcade games: canvas, HUD, start & result screens, food drawings
 import {recordArcade,recordTrophy,getChar} from './score.js';
-import {CHARS,portrait,initAudio,setMuted,muted,tone,noise,cheer} from './common.js';
+import {CHARS,portrait,myName,initAudio,setMuted,muted,tone,noise,cheer} from './common.js';
 export {tone,noise,cheer,initAudio,CHARS,portrait};
 
 const CSS=`*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -52,7 +52,7 @@ export function shell({key,title,how,hudItems=[['Skor','score'],['Terbaik','best
   <div id="hud" class="hide">${hudItems.map(([l,id])=>`<div class="box">${l}<b id="h_${id}">0</b></div>`).join('')}<div class="box hide" id="oppBox">Skor lawan<b id="h_opp">0</b></div><div class="sp"></div>
   <button class="tb" id="bSnd">${muted?'Suara mati':'Suara'}</button><a class="tb" href="index.html">Keluar</a></div>
   <div id="toast"></div>
-  <div class="ov" id="ovS"><h1 class="disp">${title}</h1><img src="${portrait(ci)}" alt=""><div style="font-weight:800">${CHARS[ci][0]}</div>
+  <div class="ov" id="ovS"><h1 class="disp">${title}</h1><img src="${portrait(ci)}" alt=""><div style="font-weight:800">${myName(ci)}</div>
     <p class="small">${how}</p><div class="row"><button class="go" id="bGo">MAIN</button>${tour?'<button class="go" id="bTour" style="background:#8cc63f;box-shadow:0 4px 0 #5a8a1f">TURNAMEN</button>':''}</div><a class="lnk" href="index.html">Kembali ke menu</a></div>
   <div class="ov hide" id="ovP"><h1 class="disp">PILIH 8 PESERTA</h1><p class="small">Kamu otomatis ikut. Ketuk karakter untuk memilih 7 lawan, atau tekan Pilih otomatis.</p>
     <div class="disp" style="font-size:24px"><span id="tcnt">1</span> / 8 peserta</div><div class="pick" id="tgrid"></div>
