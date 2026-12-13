@@ -1,22 +1,22 @@
 // Bangor Bertanding — points, ranking, level, missions (stored on this device)
 const KEY='bb_profile_v1';
-const GAMES={badminton:'Bulu Tangkis',tt:'Tenis Meja',tennis:'Tenis',fight:'Fight',crush:'Bangor Crush',catch:'Tangkap Makanan',run:'Bangor Run',stack:'Tumpuk Burger',snake:'Snake'};
+const GAMES={badminton:'Bangor Bulu Tangkis',tt:'Bangor Tenis Meja',tennis:'Bangor Tenis',fight:'Bangor Fight',crush:'Bangor Crush',catch:'Tangkap Makanan',run:'Bangor Run',stack:'Tumpuk Burger',snake:'Snake'};
 const ARCADE={crush:1,catch:1,run:1,stack:1}; // skor game dibagi 100 = poin
 const DIFF_MULT=[1,1.5,2];
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function weekId(){const d=new Date();d.setHours(0,0,0,0);const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 const MISSION_POOL=[
- {id:'win_badminton',t:'Menangkan 3 pertandingan Bulu Tangkis',n:3,r:100},
+ {id:'win_badminton',t:'Menangkan 3 pertandingan Bangor Bulu Tangkis',n:3,r:100},
  {id:'smash',t:'Cetak 10 poin lewat smash',n:10,r:80},
- {id:'win_tt',t:'Menangkan 2 pertandingan Tenis Meja',n:2,r:100},
+ {id:'win_tt',t:'Menangkan 2 pertandingan Bangor Tenis Meja',n:2,r:100},
  {id:'crush_level',t:'Selesaikan 3 level Bangor Crush',n:3,r:120},
  {id:'catch_score',t:'Dapat skor 1.500 di Tangkap Makanan',n:1500,r:100,max:true,soon:true},
  {id:'run_score',t:'Lari sejauh 1.000 m di Bangor Run',n:1000,r:100,max:true,soon:true},
  {id:'stack_score',t:'Susun 15 lapis di Tumpuk Burger',n:15,r:100,max:true,soon:true},
  {id:'play',t:'Main 5 kali game apa saja',n:5,r:60},
- {id:'win_tennis',t:'Menangkan 2 pertandingan Tenis',n:2,r:100},
- {id:'win_fight',t:'Menangkan 3 pertarungan Fight',n:3,r:120},
- {id:'ulti',t:'Keluarkan 5 jurus ulti di Fight',n:5,r:80},
+ {id:'win_tennis',t:'Menangkan 2 pertandingan Bangor Tenis',n:2,r:100},
+ {id:'win_fight',t:'Menangkan 3 pertarungan Bangor Fight',n:3,r:120},
+ {id:'ulti',t:'Keluarkan 5 jurus ulti di Bangor Fight',n:5,r:80},
 ];
 function load(){let p=null;try{p=JSON.parse(localStorage.getItem(KEY));}catch(e){}
   p=Object.assign({coins:200,total:0,week:{id:weekId(),points:0,byChar:{}},best:{},day:{date:today(),best:{}},missions:null,played:0,wins:0},p||{});
