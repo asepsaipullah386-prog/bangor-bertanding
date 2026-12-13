@@ -448,14 +448,15 @@ function startCeremony(res,tr){state='ceremony';cer={t:0};S.inPlay=false;S.held=
 
 // ===================== hitting =====================
 function hitPoint(pl){const rs=pl.side===1?1:-1;return new THREE.Vector3(pl.x+rs*.38*SC,TH+.32+pl.y,pl.z-pl.side*.15);}
-const DIVE_T=1.25;
-function diveOk(pl){return S.p.y>TH+.02&&S.p.y<TH+1.0;}
-function startDive(pl,dx){pl.dive=DIVE_T;pl.diving=true;pl.diveDir=Math.sign(dx)||1;pl.swing=Math.min(pl.swing,pl.swingDur*.45);hype=Math.max(hype,.9);
+const DIVE_T=1.25,DIVE_P=.25,DIVE_CD=14;
+function canDive(pl){return rally>=2&&(pl.diveRoll||1)<DIVE_P&&T-(pl.lastDive??-99)>DIVE_CD&&!(pl.dive>0);}
+function diveOk(pl){return canDive(pl)&&S.p.y>TH+.02&&S.p.y<TH+1.0;}
+function startDive(pl,dx){pl.dive=DIVE_T;pl.lastDive=T;pl.diveRoll=1;pl.diving=true;pl.diveDir=Math.sign(dx)||1;pl.swing=Math.min(pl.swing,pl.swingDur*.45);hype=Math.max(hype,.9);
   if(pl===P){msg('DIVING!',.8);shout(['Wuih!','Hebat!','Nekat!']);}else msg('Lawan diving!',.7);cheer(.8,1.4);noise(.25,400,1,.25,'lowpass');}
 function inReach(pl){if(S.held||!S.inPlay||S.last===pl.side||(S.bounces||0)<1)return false;if(Math.sign(S.p.z)!==pl.side)return false;
   const h=hitPoint(pl);const dxz=Math.hypot(S.p.x-h.x,S.p.z-h.z);if(dxz>=1.2&&dxz<1.75&&pl.swing>0&&!pl.hitDone&&!(pl.dive>0)&&diveOk(pl)){startDive(pl,S.p.x-pl.x);return true;}return dxz<1.2&&S.p.y>TH-.05&&S.p.y<TH+1.25+pl.y;}
 function doHit(pl,shot,serve){
-  const opp=pl===P?C:P;const dir=-pl.side;const st=pl.control;
+  const opp=pl===P?C:P;opp.diveRoll=Math.random();const dir=-pl.side;const st=pl.control;
   const err=(pl.diving?1.9:1)*(pl===C?DIFF[diff].err:1.0)*(1.35-st*.09)*.28;
   let tx,tz,vy,power=1,label='';
   const high=S.p.y>TH+.42;
@@ -538,7 +539,7 @@ function cpuSwing(){
   const h=hitPoint(C);const p=S.p.clone(),v=S.v.clone();const k=KOK[kok].k;let b=(S.bounces||0)-(S.serving&&!S.sb?1:0);
   for(let i=0;i<16;i++){step(p,v,1/60,k);if(v.y<0&&p.y<=TH+BR&&onTable(p.x,p.z)){p.y=TH+BR;v.y=-v.y*.88;b++;}}
   const dxz=Math.hypot(p.x-h.x,p.z-h.z);
-  if(b>=1&&dxz<1.0+(diff>0?0.5:.4)&&p.y>TH&&p.y<TH+1.2&&Math.sign(p.z)===-1){
+  if(b>=1&&dxz<1.0+(canDive(C)?0.5:0)&&p.y>TH&&p.y<TH+1.2&&Math.sign(p.z)===-1){
     const high=p.y>TH+.42;const r=Math.random();let shot='lob';
     if(high&&r<DIFF[diff].smash)shot='smash';else if(r<.3)shot='drop';else if(!high&&r<.4)shot='smash';
     C._miss=Math.random()<DIFF[diff].miss;startSwing(C,shot);}
@@ -588,7 +589,7 @@ function update(dt){
   cpuSwing();planPositions(dt);
   updatePlayer(P,dt);updatePlayer(C,dt);
   // ready indicator
-  document.body.classList.toggle('ready',state==='play'&&S.last!==1&&(()=>{const h=hitPoint(P);const p=S.p.clone(),v=S.v.clone();for(let i=0;i<14;i++)step(p,v,1/60,KOK[kok].k);let b=(S.bounces||0)-(S.serving&&!S.sb?1:0);const p2=S.p.clone(),v2=S.v.clone();for(let i=0;i<14;i++){step(p2,v2,1/60,KOK[kok].k);if(v2.y<0&&p2.y<=TH+BR&&onTable(p2.x,p2.z)){p2.y=TH+BR;v2.y=-v2.y*.88;b++;}}return b>=1&&Math.hypot(p2.x-h.x,p2.z-h.z)<1.6&&p2.y>TH-.05&&p2.y<TH+1.2&&p2.z>0;})()||(state==='serve'&&server===1));
+  document.body.classList.toggle('ready',state==='play'&&S.last!==1&&(()=>{const h=hitPoint(P);const p=S.p.clone(),v=S.v.clone();for(let i=0;i<14;i++)step(p,v,1/60,KOK[kok].k);let b=(S.bounces||0)-(S.serving&&!S.sb?1:0);const p2=S.p.clone(),v2=S.v.clone();for(let i=0;i<14;i++){step(p2,v2,1/60,KOK[kok].k);if(v2.y<0&&p2.y<=TH+BR&&onTable(p2.x,p2.z)){p2.y=TH+BR;v2.y=-v2.y*.88;b++;}}return b>=1&&Math.hypot(p2.x-h.x,p2.z-h.z)<1.15&&p2.y>TH-.05&&p2.y<TH+1.2&&p2.z>0;})()||(state==='serve'&&server===1));
   // shuttle
   if(S.held){const sv=server===1?P:C;const h=hitPoint(sv);S.p.set(h.x,TH+.15+Math.abs(Math.sin(T*3))*.25,h.z-sv.side*.1);}
   else if(S.inPlay){const k=KOK[kok].k;for(let i=0;i<4;i++){const pz=S.p.z;step(S.p,S.v,dt/4,k);
