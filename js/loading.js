@@ -28,8 +28,8 @@
   tip.textContent='Tips: '+TIPS[ti];
   var tipT=setInterval(function(){ti=(ti+1)%TIPS.length;tip.textContent='Tips: '+TIPS[ti];},2600);
   function set(v){p=Math.max(p,Math.min(100,v));bar.style.width=p+'%';pc.textContent=Math.round(p);}
-  var crawl=setInterval(function(){if(!done)set(p+(90-p)*0.06);},120);
-  function finish(){if(done)return;done=true;var wait=Math.max(0,1600-(Date.now()-t0));
+  var crawl=setInterval(function(){if(!done)set(p+(95-p)*0.03);else set(p+(100-p)*0.12+0.5);},120);
+  function finish(){if(done)return;done=true;var wait=Math.max(0,4500-(Date.now()-t0));
     setTimeout(function(){clearInterval(crawl);set(100);setTimeout(function(){d.classList.add('out');clearInterval(tipT);setTimeout(function(){d.remove();},500);},300);},wait);}
   window.bbLoaded=finish;
   if(document.readyState==='complete')setTimeout(finish,300);else addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(finish);});});
