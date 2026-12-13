@@ -77,7 +77,7 @@ button{font:inherit;border:none;cursor:pointer}
   <div class="mid"><small id="rnd">Ronde 1</small><b id="tmr">60</b></div>
   <div class="side r"><div class="face"><img id="fC" alt=""></div><div class="bars"><span id="nC"></span><div class="hp"><i id="hpC" style="width:100%"></i></div><div class="mt" id="mtC"><i style="width:0"></i></div><span class="wins" id="wC"></span></div></div>
 </div>
-<div id="top2" class="hide"><button class="tb" id="bSnd">Suara</button><a class="tb" href="index.html">Keluar</a></div>
+<div id="top2" class="hide"><button class="tb" id="bSnd">Suara</button><button class="tb" id="bMus">Musik</button><a class="tb" href="index.html">Keluar</a></div>
 <div id="msg"></div>
 <div id="pad" class="hide"><button class="u" data-k="u">▲</button><button class="l" data-k="l">◀</button><button class="d" data-k="d">▼</button><button class="r" data-k="r">▶</button></div>
 <div id="act" class="hide"><button class="ab" id="bU">ULTI</button><button class="ab" id="bB">TANGKIS</button><button class="ab" id="bK">TENDANG</button><button class="ab" id="bP">PUKUL</button></div>
@@ -105,7 +105,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {DEFS,buildChar,pose,blend,apply,fxTick,SIG_NAMES} from './js/chars.js';
 import {recordMatch,recordTrophy,getChar,load,save} from './js/score.js';
 import {Room,packPose} from './js/room.js';
-import {CHARS,portrait,myName,initAudio,setMuted,muted,cheer,groan,shout,tone,noise} from './js/common.js';
+import {CHARS,portrait,LOW_GFX,startMusic,stopMusic,setMusic,musicOn,myName,initAudio,setMuted,muted,cheer,groan,shout,tone,noise} from './js/common.js';
 {
 const $=id=>document.getElementById(id);
 // ================== ulti definitions (one per character) ==================
@@ -129,7 +129,7 @@ const ULTI=[
 ];
 // ================== renderer / scene ==================
 const cv=$('c');const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,LOW_GFX?1:1.75));renderer.shadowMap.enabled=!LOW_GFX;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#2a0f0f');scene.fog=new THREE.Fog('#2a0f0f',20,45);
 scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
@@ -154,7 +154,7 @@ const ARENA=4.6;
  for(let r=0;r<6;r++){const b=new THREE.Mesh(new THREE.BoxGeometry(20,.5,1.2),standM);b.position.set(0,.25+r*.5,-11.6-r*1.15);scene.add(b);}
 }
 const DW=3.05; // used by crowd/flags code
-const crowdN=460;
+const crowdN=LOW_GFX?170:460;
 const mkIM=(geo,mat)=>{const m=new THREE.InstancedMesh(geo,mat,crowdN);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);return m;};
 const torsoGeo=new THREE.CapsuleGeometry(.2,.32,4,10);torsoGeo.translate(0,.36,0);
 const armGeo=new THREE.CapsuleGeometry(.055,.34,4,6);armGeo.translate(0,-.2,0);
@@ -251,7 +251,7 @@ function announce(text){if(muted||!('speechSynthesis' in window))return;try{cons
 function resetRound(){for(const f of[P,C]){f.x=f.side*2.2;f.y=0;f.vx=f.vy=0;f.hp=100;f.act=null;f.hit=f.stun=f.freeze=0;f.block=false;f.ko=false;f.J.root.rotation.set(0,0,0);}
   timer=60;state='intro';introT=2.2;hits.length=0;msg('RONDE '+round,'',1.1);announce('Ronde '+round);setTimeout(()=>{if(state==='intro'){msg('MULAI!','',.8);announce('Mulai!');tone(880,.2,'square',.08);}},1200);hud();}
 let introT=0;
-function startMatch(){if(mode==='tour'){const mm=myMatch(tour.round);opIdx=mm.a===myIdx?mm.b:mm.a;diff=tour.round;}
+function startMatch(){setTimeout(()=>startMusic('game'),300);if(mode==='tour'){const mm=myMatch(tour.round);opIdx=mm.a===myIdx?mm.b:mm.a;diff=tour.round;}
   setFighters();round=1;$('nP').textContent=myName(myIdx);$('nC').textContent=CHARS[opIdx][0];$('fP').src=portrait(myIdx);$('fC').src=portrait(opIdx);
   for(const id of['start','end','brk','tsel'])$(id).classList.add('hide');for(const id of['hud','top2','pad','act'])$(id).classList.remove('hide');document.body.classList.remove('cer');
   trophyG.visible=false;podium.visible=false;conf.visible=false;initAudio(true);cheer(.6,1.4);waveOn=4;waveT=0;resetRound();}
@@ -405,7 +405,7 @@ function endMatch(){if(mode==='online'){onlineEnd(P.wins,C.wins);room.send({t:'e
   else{$('eT').textContent=win?'KAMU MENANG!':'KAMU KALAH';$('eRes').innerHTML='';}
   $('eT').style.color=win?'#8cc63f':'#ff8a65';$('eImg').src=portrait(win?myIdx:opIdx);$('eScore').textContent=P.wins+' - '+C.wins;
   $('eRes').innerHTML+=`<div>Poin peringkat <b>+${res.points}</b></div><div>Koin <b>+${res.coins}</b></div>`+res.missions.map(m=>`<div>Misi selesai: ${m.t} <b>+${m.r} koin</b></div>`).join('');
-  $('end').classList.remove('hide');}
+  $('end').classList.remove('hide');stopMusic();}
 let tsel=[];const RN=['Perempat Final','Semifinal','Final'];
 function renderPick(){$('tgrid').innerHTML=[...Array(16).keys()].map(i=>{const k=tsel.indexOf(i);return `<button class="pk${k>=0?' on':''}${i===myIdx?' me':''}" data-i="${i}">${k>=0?`<span class="n">${i===myIdx?'Kamu':k+1}</span>`:''}<img src="${portrait(i)}" alt="">${CHARS[i][0]}</button>`;}).join('');$('tcnt').textContent=tsel.length;$('tGo').style.opacity=tsel.length===8?1:.5;}
 $('tgrid').onclick=e=>{const b=e.target.closest('.pk');if(!b)return;const i=+b.dataset.i;if(i===myIdx)return;const k=tsel.indexOf(i);if(k>=0)tsel.splice(k,1);else if(tsel.length<8)tsel.push(i);renderPick();};
@@ -427,7 +427,7 @@ let cer=null;
 function startCeremony(res,tr){state='ceremony';cer={t:0};document.body.classList.add('cer');podium.visible=true;trophyG.visible=true;launchConfetti();hype=1.5;waveOn=8;waveT=0;cheer(1.3,3.5);announce('Juaranya, '+myName(myIdx)+'!');
   P.x=0;P.y=.9;C.x=-1.35;C.y=.55;P.ko=C.ko=false;P.J.root.rotation.set(0,0,0);C.J.root.rotation.set(0,0,0);msg('JUARA!','',4);
   setTimeout(()=>{$('eT').textContent='JUARA TURNAMEN!';$('eT').style.color='#ffd21f';$('eImg').src=portrait(myIdx);$('eScore').textContent='Final '+P.wins+' - '+C.wins;
-    $('eRes').innerHTML=`<div>Piala ke-<b>${tr.count}</b> untuk Fight</div><div>Poin peringkat <b>+${res.points+tr.points}</b></div><div>Koin <b>+${res.coins+tr.coins}</b></div>`;$('end').classList.remove('hide');},5200);}
+    $('eRes').innerHTML=`<div>Piala ke-<b>${tr.count}</b> untuk Fight</div><div>Poin peringkat <b>+${res.points+tr.points}</b></div><div>Koin <b>+${res.coins+tr.coins}</b></div>`;$('end').classList.remove('hide');stopMusic();},5200);}
 function cerStep(dt){let tg=pose('idle',T);tg.shLx=tg.shRx=-2.95;tg.shLz=.28;tg.shRz=-.28;tg.elLx=tg.elRx=-.35;tg.mouth=1;P.cur=blend(P.cur,tg,.15);apply(P.J,P.cur,T);fxTick(P.J,T,P.cur);P.J.root.position.set(P.x,P.y,2.5);P.J.root.rotation.y=0;
   const a=new THREE.Vector3(),b=new THREE.Vector3();P.J.handL.getWorldPosition(a);P.J.handR.getWorldPosition(b);trophyG.position.copy(a.add(b).multiplyScalar(.5)).add(new THREE.Vector3(0,.05,0));trophyG.rotation.y=Math.sin(T)*.3;
   let tc=pose('idle',T);tc.shLx=tc.shRx=-1.3;tc.elLx=tc.elRx=-1.2;tc.shLz=.2+Math.abs(Math.sin(T*8))*.25;tc.shRz=-tc.shLz;C.cur=blend(C.cur,tc,.2);apply(C.J,C.cur,T);C.J.root.position.set(C.x,C.y,2.5);C.J.root.rotation.y=0;if(hype<1)hype=1;}
@@ -464,7 +464,7 @@ function onlineEnd(my,op){state='over';const win=my>op;for(const id of['hud','to
   const res=recordMatch('fight',{win,myScore:my,oppScore:op,smashes:0,diff:1,char:myIdx});
   $('eT').textContent=win?'KAMU MENANG!':'KAMU KALAH';$('eT').style.color=win?'#8cc63f':'#ff8a65';$('eImg').src=portrait(win?myIdx:opIdx);$('eScore').textContent=my+' - '+op;
   $('eRes').innerHTML=`<div>Lawan: <b>${opName.replace(/</g,'')}</b></div><div>Poin peringkat <b>+${res.points}</b></div><div>Koin <b>+${res.coins}</b></div>`;
-  $('bAgain').textContent=netGuest?'Menunggu tuan rumah...':'Tanding lagi';$('end').classList.remove('hide');if(win)cheer(1.2,2.5);}
+  $('bAgain').textContent=netGuest?'Menunggu tuan rumah...':'Tanding lagi';$('end').classList.remove('hide');stopMusic();if(win)cheer(1.2,2.5);}
 function guestUpdate(dt){
   if(netSnap){const k=Math.min(1,dt*15);
     for(const [loc,src] of [[P,netSnap.f[1]],[C,netSnap.f[0]]]){loc.x+=(-src.x-loc.x)*k;loc.y+=(src.y-loc.y)*k;loc.hp=src.hp;loc.meter=src.m;loc.wins=src.w;loc.ko=!!src.ko;
@@ -473,6 +473,7 @@ function guestUpdate(dt){
   updHits(dt);updFx(dt);
   inT-=dt;if(inT<=0){inT=.05;room.send({t:'in',l:keys.l,r:keys.r,d:keys.d,b:keys.b});}
   if(keys.u&&!lastU)room.send({t:'act',a:'jump'});lastU=keys.u;keys.u=0;}
+$('bMus').textContent=musicOn?'Musik':'Musik mati';$('bMus').onclick=()=>{initAudio(true);setMusic(!musicOn,'game');$('bMus').textContent=musicOn?'Musik':'Musik mati';};
 showStart();setFighters();
 let last=performance.now();
 window.__f={get state(){return state;},P:()=>P,C:()=>C,attack,ulti,keys,setMeter:v=>{P.meter=v;},_champ:()=>{mode='tour';const o=[...Array(16).keys()].filter(i=>i!==myIdx).slice(0,7);tsel=[myIdx,...o];tour={round:2,alive:true,rounds:[[{a:myIdx,b:o[0],w:myIdx,sc:'2-0'}],[{a:myIdx,b:o[1],w:myIdx,sc:'2-1'}],[{a:myIdx,b:o[2],w:null,sc:''}]]};startMatch();P.wins=2;endMatch();}};

@@ -62,3 +62,9 @@ export function startMusic(kind='menu'){if(!ac)return;stopMusic();if(!musicOn)re
 export function stopMusic(){if(!mus)return;clearInterval(mus.timer);const b=mus.bus;try{b.gain.setTargetAtTime(0,ac.currentTime,.1);setTimeout(()=>b.disconnect(),600);}catch(e){}mus=null;}
 export function setMusic(on,kind){musicOn=on;try{localStorage.setItem('bb_music',on?'1':'0');}catch(e){}if(on)startMusic(kind);else stopMusic();}
 export function musicMuteSync(){if(mus)mus.bus.gain.value=muted?0:.05;}
+
+// ---------------- graphics quality ----------------
+// 'auto' picks the light mode on phones with little memory or few cores
+export const GFX=(()=>{try{return localStorage.getItem('bb_gfx')||'auto';}catch(e){return 'auto';}})();
+export const LOW_GFX=GFX==='low'||(GFX==='auto'&&(((navigator.deviceMemory||8)<=3)||((navigator.hardwareConcurrency||8)<=4)));
+export function setGfx(v){try{localStorage.setItem('bb_gfx',v);}catch(e){}}

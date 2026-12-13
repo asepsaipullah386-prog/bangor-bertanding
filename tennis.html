@@ -86,6 +86,7 @@ button{font:inherit;border:none;cursor:pointer}
   <div class="sp"></div>
   <button class="tb" id="bKok">Bola: <span id="kokN">Kuning</span></button>
   <button class="tb" id="bSnd" aria-label="Suara">Suara</button>
+  <button class="tb" id="bMus">Musik</button>
   <a class="tb" href="index.html" style="text-decoration:none">Keluar</a>
 </div>
 <div id="msg"></div>
@@ -142,13 +143,13 @@ import {buildTennisRacket} from './js/gear.js';
 import {DEFS,buildChar,pose,blend,apply,fxTick} from './js/chars.js';
 import {recordMatch,recordTrophy,getChar} from './js/score.js';
 import {Room,packPose} from './js/room.js';
-import {CHARS,portrait as portrait0,initAudio,setMuted,muted,sndHit,sndSwish,cheer,groan,shout,SHOUT_GOOD,SHOUT_SMASH,myName,tone,noise} from './js/common.js';
+import {CHARS,portrait as portrait0,LOW_GFX,startMusic,stopMusic,setMusic,musicOn,initAudio,setMuted,muted,sndHit,sndSwish,cheer,groan,shout,SHOUT_GOOD,SHOUT_SMASH,myName,tone,noise} from './js/common.js';
 {
 // ===================== setup =====================
 const $=id=>document.getElementById(id);
 const cv=$('c');
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,LOW_GFX?1:1.75));renderer.shadowMap.enabled=!LOW_GFX;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#0f2a1a');scene.fog=new THREE.Fog('#0f2a1a',45,90);
 scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
@@ -187,7 +188,7 @@ const arena=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandard
  for(let r=0;r<6;r++){const st=new THREE.Mesh(new THREE.BoxGeometry(24,.5,1.2),standM);st.position.set(0,.25+r*.5,-(TL+6)-r*1.15);scene.add(st);}
 }
 // ---- crowd: body, head, hair, two arms; clapping, cheering, mexican wave ----
-const crowdN=460;
+const crowdN=LOW_GFX?170:460;
 const mkIM=(geo,mat)=>{const m=new THREE.InstancedMesh(geo,mat,crowdN);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);return m;};
 const torsoGeo=new THREE.CapsuleGeometry(.2,.32,4,10);torsoGeo.translate(0,.36,0);
 const armGeo=new THREE.CapsuleGeometry(.055,.34,4,6);armGeo.translate(0,-.2,0);
@@ -345,7 +346,7 @@ function resetRally(){
   S.held=true;S.inPlay=false;S.serving=false;S.netTouch=false;S.last=0;S.bounces=0;rally=0;state='serve';serveT=0;trailPts=[];updateBoard();
   $('hint').textContent=server===1?(M.fault?'Servis kedua':'Servis pertama')+': tekan PUKUL (keras) atau DROP (pelan)':(M.fault?'Servis kedua lawan':'');}
 let mode='quick',tour=null;
-function startMatch(){smashes=0;
+function startMatch(){setTimeout(()=>startMusic('game'),300);smashes=0;
   if(mode==='tour'){const mm=myMatch(tour.round);opIdx=mm.a===myIdx?mm.b:mm.a;diff=tour.diffs[tour.round];M=newM(tour.targets[tour.round],1);}else M=newM(FMT[fmt].g,FMT[fmt].s);
   M.gServer=Math.random()<.5?1:-1;server=M.gServer;
   setPlayers();$('brk').classList.add('hide');trophyG.visible=false;podium.visible=false;conf.visible=false;resetRally();
@@ -387,7 +388,7 @@ function endMatch(){
     $('eRes').innerHTML+=`<div>Juara turnamen: <b>${CHARS[champ][0]}</b></div><div>Coba lagi untuk merebut piala!</div><button class="pill" id="bSeeBrk" style="margin-top:6px">Lihat bagan</button>`;
     setTimeout(()=>{const b=$('bSeeBrk');if(b)b.onclick=()=>{showBracket('Juara: '+CHARS[champ][0]);};},0);
   }
-  $('end').classList.remove('hide');$('hud').classList.add('hide');if(win){cheer(1.2,3);}
+  $('end').classList.remove('hide');stopMusic();$('hud').classList.add('hide');if(win){cheer(1.2,3);}
 }
 // ---- tournament bracket ----
 // players: array of 8 character indexes, slot 0 = you. Bracket pairs (0,1)(2,3)(4,5)(6,7)
@@ -447,7 +448,7 @@ function startCeremony(res,tr){state='ceremony';cer={t:0};S.inPlay=false;S.held=
   $('hud').classList.add('hide');$('start').classList.add('hide');document.body.classList.add('cer');msg('JUARA!',4);
   setTimeout(()=>{$('eT').textContent='JUARA TURNAMEN!';$('eT').style.color='#ffd21f';$('eImg').src=portrait(myIdx);$('eScore').textContent='Final '+M.hist.map(h=>h[0]+'-'+h[1]).join(', ');
     $('eRes').innerHTML=`<div>Piala ke-<b>${tr.count}</b> untuk Tenis</div><div>Poin peringkat <b>+${res.points+tr.points}</b></div><div>Koin <b>+${res.coins+tr.coins}</b></div>`;
-    $('end').classList.remove('hide');},5200);}
+    $('end').classList.remove('hide');stopMusic();},5200);}
 
 
 // ===================== hitting =====================
@@ -545,7 +546,7 @@ function netShowEnd(win,sc,my,op,sm){state='over';S.inPlay=false;
   const res=recordMatch('tennis',{win,myScore:my,oppScore:op,smashes:sm,diff:1,char:myIdx});
   $('eT').textContent=win?'KAMU MENANG!':'KAMU KALAH';$('eT').style.color=win?'#8cc63f':'#ff8a65';$('eImg').src=portrait(win?myIdx:opIdx);$('eScore').textContent=sc;
   $('eRes').innerHTML=`<div>Lawan: <b>${opName.replace(/</g,'')}</b></div><div>Poin peringkat <b>+${res.points}</b></div><div>Koin <b>+${res.coins}</b></div>`;
-  $('bAgain').textContent=netGuest?'Menunggu tuan rumah...':'Tanding lagi';$('end').classList.remove('hide');$('hud').classList.add('hide');if(win)cheer(1.2,3);}
+  $('bAgain').textContent=netGuest?'Menunggu tuan rumah...':'Tanding lagi';$('end').classList.remove('hide');stopMusic();$('hud').classList.add('hide');if(win)cheer(1.2,3);}
 function guestPlace(loc,src,k){const r=loc.J.root;const tx=-src.x,ty=src.y,tz=-src.z;r.position.x+=(tx-r.position.x)*k;r.position.y+=(ty-r.position.y)*k;r.position.z+=(tz-r.position.z)*k;
   r.rotation.y=src.ry+Math.PI;r.rotation.z=src.rz;loc.x=r.position.x;loc.z=r.position.z;loc.cur=blend(loc.cur,src.c,.5);apply(loc.J,loc.cur,T);fxTick(loc.J,T,loc.cur);}
 function guestUpdate(dt){
@@ -565,6 +566,7 @@ function guestUpdate(dt){
   const arr=trailGeo.attributes.position.array;for(let i=0;i<trailN;i++){const q=trailPts[Math.max(0,trailPts.length-trailN+i)]||S.p;arr[i*3]=q.x;arr[i*3+1]=q.y;arr[i*3+2]=q.z;}trailGeo.attributes.position.needsUpdate=true;
   trail.visible=S.inPlay;marker.rotation.z+=dt*2;
   updateCrowd(T,dt);updateUmpire(dt,T);crowdClaps(dt);}
+$('bMus').textContent=musicOn?'Musik':'Musik mati';$('bMus').onclick=()=>{initAudio(true);setMusic(!musicOn,'game');$('bMus').textContent=musicOn?'Musik':'Musik mati';};
 showStart();setPlayers();
 
 // ===================== AI & movement =====================

@@ -1,6 +1,8 @@
 // Loading screen with every character. Include early in <body> as a classic script.
 // The page calls window.bbLoaded() when it is ready; the screen also closes itself after a safety timeout.
 (function(){
+  try{var ml=document.createElement('link');ml.rel='manifest';ml.href='/manifest.webmanifest';document.head.appendChild(ml);var ai=document.createElement('link');ai.rel='apple-touch-icon';ai.href='/icon-192.png';document.head.appendChild(ai);
+    if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}catch(e){}
   var NAMES=['Si Jelata','Si Juragan','Si Ningrat','Si Sultan','Si BBQ','Si Fish','Si Pitik','Si Pitik Fire','Si Garlic','Si Hotdog','Si Kentang','Si Nugget','Lemon Tea','Si Hampers','Si Grill Box','Si Crazy Bucket'];
   var TIPS=['Tekan tombol saat menyala kuning untuk pukulan terbaik.','Smash paling keras saat bola atau kok sedang tinggi.','Juara turnamen mengangkat piala di podium!','Main tiap hari untuk menyelesaikan misi harian.','Ganti namamu di dashboard: tombol Nama di bawah karakter.','Setiap karakter punya ulti berbeda di game Fight.'];
   var title=document.title.split('·')[0].trim();if(!title||title==='Bangor Bertanding')title='Dashboard';

@@ -59,7 +59,7 @@ header .wrap{display:flex;align-items:center;gap:10px}
   <button class="icon-btn" id="share" aria-label="Bagikan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
   <button class="icon-btn" id="snd" aria-label="Suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
 </div></header>
-<div class="tbar"><div class="wrap"><span class="gr" id="tGreet">Tema otomatis mengikuti hari besar</span><button id="tPick">Tema: <span id="tName">Otomatis</span> ▾</button></div></div>
+<div class="tbar"><div class="wrap"><span class="gr" id="tGreet">Tema otomatis mengikuti hari besar</span><button id="setBtn">Pengaturan</button><button id="tPick">Tema: <span id="tName">Otomatis</span> ▾</button></div></div>
 
 <style>
 .tbar{background:var(--g2);color:#fff;font-weight:800;font-size:13px}
@@ -301,6 +301,16 @@ nav.bottom svg{width:22px;height:22px}
     <button class="btn main" id="sCopy" style="justify-content:center">Salin link</button>
   </div>
   <button class="btn ghost" id="sClose" style="width:100%;justify-content:center;background:#eee;color:#12351f">Tutup</button>
+</div></div>
+<div class="modal" id="setModal" role="dialog" aria-modal="true"><div class="sheet">
+  <h3>Pengaturan</h3>
+  <p style="margin-bottom:6px"><b>Musik latar</b></p>
+  <div class="tlist" id="setMus"><button data-v="1">Musik nyala</button><button data-v="0">Musik mati</button></div>
+  <p style="margin-bottom:6px"><b>Grafis</b> (pilih Ringan kalau HP terasa berat)</p>
+  <div class="tlist" id="setGfx" style="grid-template-columns:1fr 1fr 1fr"><button data-v="auto">Otomatis</button><button data-v="low">Ringan</button><button data-v="high">Tinggi</button></div>
+  <button class="btn main" id="setInstall" style="display:none;width:100%;justify-content:center;margin-bottom:8px">Pasang di HP seperti aplikasi</button>
+  <p class="note" id="setInstallTip" style="margin-bottom:10px">Untuk memasang: buka menu browser (⋮) lalu pilih <b>Tambahkan ke layar utama</b> / <b>Instal aplikasi</b>.</p>
+  <button class="btn ghost" id="setClose" style="width:100%;justify-content:center;background:#eee;color:#12351f">Tutup</button>
 </div></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet">
   <img id="mImg" alt="">
@@ -559,6 +569,21 @@ if(kind){size();addEventListener('resize',size);const N={snow:60,confetti:50,lan
   window.bbOnline=load;window.bbAdminLink=()=>{let a='';try{a=localStorage.getItem('bb_admin');}catch(e){}$('adminLink').style.display=a?'':'none';};
   window.bbAdminLink();load();
 })();
+</script>
+
+<script type="module">
+import {initAudio,startMusic,setMusic,musicOn,GFX,setGfx} from './js/common.js';
+const $=id=>document.getElementById(id);let mus=musicOn,dp=null;
+function mark(){document.querySelectorAll('#setMus button').forEach(b=>b.classList.toggle('sel',(b.dataset.v==='1')===mus));
+  let g='auto';try{g=localStorage.getItem('bb_gfx')||'auto';}catch(e){}document.querySelectorAll('#setGfx button').forEach(b=>b.classList.toggle('sel',b.dataset.v===g));}
+$('setBtn').onclick=()=>{mark();$('setModal').classList.add('open');};
+$('setClose').onclick=()=>$('setModal').classList.remove('open');$('setModal').onclick=e=>{if(e.target.id==='setModal')$('setModal').classList.remove('open');};
+$('setMus').onclick=e=>{const b=e.target.closest('button');if(!b)return;mus=b.dataset.v==='1';initAudio(false);setMusic(mus,'menu');mark();};
+$('setGfx').onclick=e=>{const b=e.target.closest('button');if(!b)return;setGfx(b.dataset.v);mark();};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('setInstall').style.display='';$('setInstallTip').style.display='none';});
+$('setInstall').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice;}catch(e){}dp=null;$('setInstall').style.display='none';};
+// menu music starts on the first tap (browsers block sound before that)
+let started=false;addEventListener('pointerdown',()=>{if(started)return;started=true;initAudio(false);startMusic('menu');},{capture:true});
 </script>
 </body>
 </html>
