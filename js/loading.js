@@ -34,7 +34,19 @@
   function set(v){p=Math.max(p,Math.min(100,v));bar.style.width=p+'%';pc.textContent=Math.round(p);}
   var crawl=setInterval(function(){if(!done)set(p+(95-p)*0.03);else set(p+(100-p)*0.12+0.5);},120);
   function finish(){if(done)return;done=true;var wait=Math.max(0,4500-(Date.now()-t0));
-    setTimeout(function(){clearInterval(crawl);set(100);setTimeout(function(){d.classList.add('out');clearInterval(tipT);setTimeout(function(){d.remove();},500);},300);},wait);}
+    setTimeout(function(){clearInterval(crawl);set(100);setTimeout(function(){d.classList.add('out');clearInterval(tipT);setTimeout(function(){d.remove();nameGate();},500);},300);},wait);}
+  // every player must pick a name before playing
+  function validName(v){v=String(v||'').replace(/\s+/g,' ').trim();return v.length>=3&&v.length<=16&&/^[\p{L}\p{N} ._-]+$/u.test(v)&&!/^tamu$/i.test(v)?v:'';}
+  function nameGate(){var cur='';try{cur=localStorage.getItem('bb_name')||'';}catch(e){}if(validName(cur))return;
+    var sug='';try{var u=JSON.parse(localStorage.getItem('bb_user')||'null');sug=u&&(u.given_name||'')||'';}catch(e){}
+    var st=document.createElement('style');st.textContent='#bbName{position:fixed;inset:0;z-index:1000;background:rgba(6,24,13,.88);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Nunito,system-ui,sans-serif}#bbName .bx{background:#fff;color:#12351f;border-radius:22px;padding:22px;width:100%;max-width:380px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4)}#bbName h3{margin:0 0 6px;font:800 24px "Baloo 2",system-ui}#bbName p{margin:0 0 14px;color:#4b5f52;font-size:15px}#bbName input{width:100%;box-sizing:border-box;font-size:18px;padding:13px 14px;border-radius:14px;border:2px solid #8cc63f;outline:0;text-align:center}#bbName button{margin-top:12px;width:100%;min-height:50px;border:0;border-radius:14px;background:#ffd21f;color:#12351f;font:800 18px "Baloo 2",system-ui;cursor:pointer}#bbName .er{min-height:1.3em;color:#c62828;font-size:14px;margin-top:8px}';
+    document.head.appendChild(st);var g=document.createElement('div');g.id='bbName';
+    g.innerHTML='<div class="bx"><h3>Buat nama pemain</h3><p>Wajib diisi sebelum main. Nama ini tampil di peringkat dan disebut wasit.</p><input maxlength="16" autocomplete="off" placeholder="Contoh: Asep Juara"><div class="er"></div><button>Simpan &amp; Main</button></div>';
+    document.body.appendChild(g);var inp=g.querySelector('input'),er=g.querySelector('.er');inp.value=sug.slice(0,16);setTimeout(function(){inp.focus();},80);
+    function save(){var v=validName(inp.value);if(!v){er.textContent=String(inp.value).trim().length<3?'Nama minimal 3 huruf.':'Pakai huruf, angka, spasi, titik atau strip saja (bukan "Tamu").';return;}
+      try{localStorage.setItem('bb_name',v);}catch(e){}g.remove();try{window.dispatchEvent(new Event('bbname'));}catch(e){}}
+    g.querySelector('button').onclick=save;inp.onkeydown=function(e){if(e.key==='Enter')save();};}
+  window.bbValidName=validName;
   window.bbLoaded=finish;
   if(document.readyState==='complete')setTimeout(finish,300);else addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(finish);});});
   setTimeout(finish,20000);
