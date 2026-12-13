@@ -302,6 +302,7 @@ nav.bottom svg{width:22px;height:22px}
   <h3>Nama pemain</h3>
   <p>Tulis nama yang kamu mau. Nama ini tampil di papan skor dan disebut wasit di semua game.</p>
   <input id="nInput" maxlength="16" autocomplete="off" placeholder="Nama wajib diisi">
+  <p id="nInfo" style="margin:8px 0 0;font-weight:700;font-size:14px"></p>
   <button class="btn main" id="nSave">Simpan</button>
   <button class="btn ghost" id="nClose" style="width:100%;justify-content:center;background:#eee;color:#12351f;margin-top:8px">Batal</button>
 </div></div>
@@ -525,9 +526,21 @@ $('login').onclick=async()=>{$('lmodal').classList.add('open');const u=get();
   else $('lText').textContent='Login Google tidak bisa dimuat di sini. Buka game lewat link resminya (bangor-bertanding.vercel.app).';};
 $('lOut').onclick=()=>{set(null);try{localStorage.removeItem('bb_session');localStorage.removeItem('bb_admin');}catch(e){}window.bbAdminLink&&window.bbAdminLink();try{google.accounts.id.disableAutoSelect();}catch(e){}paint();$('lmodal').classList.remove('open');};
 const pN=()=>{const n=(localStorage.getItem('bb_name')||'').trim();$('pName').textContent=n||(window.bbUser&&(window.bbUser.given_name||window.bbUser.name))||'Pemain';};pN();
-$('nameBtn').onclick=()=>{$('nInput').value=localStorage.getItem('bb_name')||'';$('nmodal').classList.add('open');setTimeout(()=>$('nInput').focus(),50);};
+// ganti nama: 2 kali gratis, mulai yang ketiga memotong poin
+const NAME_FREE=2,NAME_COST=100;let nConfirm=false;
+const nChg=()=>{try{return +localStorage.getItem('bb_namechg')||0;}catch(e){return 0;}};
+function nInfo(){const left=NAME_FREE-nChg();$('nInfo').style.color=left>0?'var(--g)':'#c62828';
+  $('nInfo').textContent=left>0?`Ganti nama gratis tersisa ${left} kali. Setelah itu setiap ganti nama memotong ${NAME_COST} poin.`:`Jatah ganti nama gratis sudah habis. Ganti nama sekarang memotong ${NAME_COST} poin.`;
+  nConfirm=false;$('nSave').textContent='Simpan';}
+$('nameBtn').onclick=()=>{$('nInput').value=localStorage.getItem('bb_name')||'';nInfo();$('nmodal').classList.add('open');setTimeout(()=>$('nInput').focus(),50);};
 const nClose=()=>$('nmodal').classList.remove('open');$('nClose').onclick=nClose;$('nmodal').onclick=e=>{if(e.target.id==='nmodal')nClose();};
-$('nSave').onclick=()=>{const v=window.bbValidName?window.bbValidName($('nInput').value):$('nInput').value.trim().slice(0,16);if(!v){alertName();return;}try{localStorage.setItem('bb_name',v);}catch(e){}pN();nClose();if(window.bbRenderProfile&&window.bbSel)window.bbRenderProfile(window.bbSel());};
+$('nSave').onclick=async()=>{const v=window.bbValidName?window.bbValidName($('nInput').value):$('nInput').value.trim().slice(0,16);if(!v){alertName();return;}
+  const cur=(localStorage.getItem('bb_name')||'').trim();const counts=!!(window.bbValidName?window.bbValidName(cur):cur)&&v!==cur;
+  if(counts&&nChg()>=NAME_FREE&&!nConfirm){nConfirm=true;$('nSave').textContent=`Yakin ganti? Poin -${NAME_COST}`;return;}
+  try{localStorage.setItem('bb_name',v);if(counts)localStorage.setItem('bb_namechg',String(nChg()+1));}catch(e){}
+  const {load,save,sync}=await import('./js/score.js');
+  if(counts&&nChg()>NAME_FREE){const p=load();p.total=Math.max(0,(p.total||0)-NAME_COST);p.week.points=Math.max(0,(p.week.points||0)-NAME_COST);save(p);}
+  sync({kind:'rename'});pN();nClose();if(window.bbRenderProfile&&window.bbSel)window.bbRenderProfile(window.bbSel());};
 function alertName(){$('nInput').style.borderColor='#c62828';$('nInput').placeholder='Nama wajib diisi (minimal 3 huruf)';$('nInput').value='';$('nInput').focus();}
 addEventListener('bbname',()=>{pN();if(window.bbRenderProfile&&window.bbSel)window.bbRenderProfile(window.bbSel());});
 $('nInput').onkeydown=e=>{if(e.key==='Enter')$('nSave').click();};

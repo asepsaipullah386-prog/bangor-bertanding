@@ -53,7 +53,7 @@ function recordTrophy(game,charIdx){const p=load();p.trophies=p.trophies||{};p.t
 function getChar(){try{return Math.max(0,Math.min(15,JSON.parse(localStorage.getItem('bb_char'))|0));}catch(e){return 0;}}
 const SOON_GAMES=['catch','run','stack','snake'];
 // Online sync: when the player is signed in with Google, send the result (the server computes ranking points) and a cloud save
-const SAVE_KEYS=['bb_profile_v1','bb_name','bb_char','bb_crush_level','bb_shop','bb_tut'];
+const SAVE_KEYS=['bb_profile_v1','bb_name','bb_namechg','bb_char','bb_crush_level','bb_shop','bb_tut'];
 function cloudData(){const d={};try{for(const k of SAVE_KEYS){const v=localStorage.getItem(k);if(v!==null)d[k]=v;}}catch(e){}return d;}
 function applyCloud(d){try{for(const k of SAVE_KEYS)if(typeof d[k]==='string')localStorage.setItem(k,d[k]);}catch(e){}}
 // pick the better of phone and cloud progress (higher total points wins)
