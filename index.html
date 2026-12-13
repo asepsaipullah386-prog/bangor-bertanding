@@ -398,8 +398,8 @@ addEventListener('keydown',e=>{if($('modal').classList.contains('open')){if(e.ke
 
 // roster
 $('roster').innerHTML=C.map((c,i)=>`<button class="ch" data-i="${i}"><img src="${img(i)}" alt="" loading="lazy"><span>${c[0]}</span></button>`).join('');
-$('roster').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;pick(+b.dataset.i);scrollTo({top:0,behavior:'smooth'});};
-$('openPick').onclick=()=>document.getElementById('karakter').scrollIntoView({behavior:'smooth'});
+$('roster').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;pick(+b.dataset.i);window.bbTab('beranda');};
+$('openPick').onclick=()=>window.bbTab('karakter');
 
 // games
 const pos=[['12%'],['8%','58%']];
@@ -414,11 +414,17 @@ $('mOk').onclick=closeModal;$('modal').onclick=e=>{if(e.target.id==='modal')clos
 
 window.bbRanks=()=>{if(window.bbRenderProfile)window.bbRenderProfile(sel);};
 const _r=renderHero;renderHero=a=>{_r(a);window.bbRanks();};
-// bottom nav highlight
+// bottom nav: tiap menu jadi halaman terpisah
+const TABS={beranda:['beranda'],game:['game'],peringkat:['peringkat','online'],toko:['toko'],karakter:['karakter']};
 const navs=[...document.querySelectorAll('nav.bottom a')];
-const secs=navs.map(a=>document.querySelector(a.getAttribute('href')));
-const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){const i=secs.indexOf(en.target);navs.forEach((a,k)=>a.classList.toggle('on',k===i));}});},{rootMargin:'-45% 0px -50% 0px'});
-secs.forEach(s=>io.observe(s));
+const allSecs=[...new Set(Object.values(TABS).flat())].map(id=>document.getElementById(id));
+function showTab(t){if(!TABS[t])t='beranda';
+  allSecs.forEach(el=>{el.style.display=TABS[t].includes(el.id)?'':'none';});
+  navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+t));
+  document.body.dataset.tab=t;scrollTo(0,0);}
+window.bbTab=t=>{if(location.hash==='#'+t)showTab(t);else location.hash=t;};
+addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1));
 
 renderHero(false);
 }
